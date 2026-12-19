@@ -1,0 +1,792 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Grand Meridian</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Grand Meridian">
+<meta name="theme-color" content="#0D0C0A">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0D0C0A;overflow:hidden;overscroll-behavior:none}
+body{font-family:'Inter',system-ui,-apple-system,sans-serif;color:#F2EBDA;font-variant-numeric:lining-nums;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
+#stage{position:absolute;left:50%;top:50%;width:1180px;height:820px;transform-origin:0 0;background:#0D0C0A;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit;color:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;margin:0}
+button:disabled{cursor:default}
+input,textarea{-webkit-user-select:text;user-select:text}
+.serif{font-family:'Cormorant Garamond',Georgia,serif}
+.cap{font-size:13px;letter-spacing:.1em;color:#C9BFA6}
+.row{display:flex}.col{display:flex;flex-direction:column}
+.between{justify-content:space-between}.center{align-items:center}
+.pill{height:48px;padding:0 18px;border-radius:24px;font-size:15px;color:#F2EBDA;background:transparent;border:1px solid #6B614B}
+.pill.on{background:#2E2A1F;border:1px solid #F2EBDA}
+.side{width:360px;flex:none;background:#1B1812;border:1px solid #2E2A1F;border-radius:16px;padding:14px;display:flex;flex-direction:column;min-height:0}
+.dark{background:#110F0A;border:1px solid #2E2A1F;border-radius:14px}
+.panel{background:#16140F;border:1px solid #2E2A1F;border-radius:14px}
+.roomcard{flex:none;background:#2E2A1F;border:2px solid #F2EBDA;border-radius:14px;padding:8px 16px;display:flex;justify-content:space-between;align-items:center}
+.gold{height:56px;border-radius:28px;border:0;background:#CFAE6B;color:#1A1608;font-size:18px;font-weight:600;display:flex;align-items:center;justify-content:center;width:100%}
+.off{height:56px;border-radius:28px;border:1px solid #3A3426;background:transparent;color:#A89F8A;font-size:16px;display:flex;align-items:center;justify-content:center;width:100%}
+.tab{height:44px;padding:0 16px;display:flex;align-items:center;font-size:14px;border-radius:22px;color:#D9D0BC;background:transparent;border:0}
+.tab.on{color:#1A1608;background:#F2EBDA;font-weight:600}
+.round{width:46px;height:46px;border-radius:23px;border:1px solid #6B614B;background:#1D1A13;color:#F2EBDA;font-size:24px;line-height:1;padding:0}
+.chip{border-radius:8px;font-size:13px;font-weight:600;color:#E6EEFB;background:#2F4468;border:2px solid #5B7FB5;padding:0}
+.chip.sel{border-color:#F2EBDA}
+.key{height:48px;border-radius:8px;border:1px solid #3A3426;background:#1D1A13;color:#F2EBDA;font-size:17px;font-weight:600;padding:0}
+.key:active{background:#2E2A1F}
+.scroll{overflow-y:auto;scrollbar-width:auto;scrollbar-color:#C9BFA6 #110F0A}
+.scroll::-webkit-scrollbar{width:12px}
+.scroll::-webkit-scrollbar-track{background:#110F0A;border-radius:6px}
+.scroll::-webkit-scrollbar-thumb{background:#C9BFA6;border-radius:6px;border:2px solid #110F0A}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(207,174,107,.55)}50%{box-shadow:0 0 0 10px rgba(207,174,107,0)}}
+.hint{animation:glow 2s ease-in-out infinite}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+#toast{position:absolute;left:50%;top:84px;z-index:50;background:#F2EBDA;color:#1A1608;border-radius:24px;padding:12px 22px;font-size:15px;font-weight:600;box-shadow:0 6px 24px rgba(0,0,0,.5);animation:pop .25s ease-out;max-width:700px;text-align:center}
+.overlay{position:absolute;left:0;top:0;right:0;bottom:0;z-index:40;background:rgba(8,7,5,.78);display:flex;align-items:center;justify-content:center}
+.dialog{width:560px;background:#1B1812;border:1px solid #A89F8A;border-radius:20px;padding:30px 32px;display:flex;flex-direction:column;gap:14px}
+@media (prefers-reduced-motion:reduce){.hint{animation:none}#toast{animation:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+(function () {
+'use strict';
+
+/* ================= constants ================= */
+var KEY = 'gm.v1', SCHEMA = 1, TOTAL_ROOMS = 34;
+var TYPES = [
+  { n: 'Fulton Residence', fl: 70, rate: 48000, init: 'oocodooccooodco' },
+  { n: 'Lorenzo Residence', fl: 113, rate: 82000, init: 'oocoodoocc' },
+  { n: 'Lorenzo Penthouses', fl: 132, rate: 165000, init: 'ocood' },
+  { n: 'Park Monroe Collection', fl: 157, rate: 320000, init: 'oc' },
+  { n: 'Apex Suite', fl: 179, rate: 650000, init: 'c' },
+  { n: 'Penthouse', fl: 181, rate: 980000, init: 'o' }
+];
+var TIERS = [['Standard', 0], ['Silver', 5], ['Gold', 10], ['Platinum', 15]];
+var SVC = 1800, HTAX = 1200, FTAX = 800;
+var DEPT = { fd: ['Front desk', 1000, 3], hk: ['Housekeeping', 800, 4], kt: ['Kitchen', 1000, 4], cc: ['Concierge', 1100, 2], sc: ['Security', 800, 2] };
+var DEF_STAFF = { fd: 3, hk: 3, kt: 4, cc: 1, sc: 2 };
+var SLOW = { fd: 'messages pile up', hk: 'rooms stay dirty longer', kt: 'food takes 25 min', cc: 'bookings take longer', sc: 'slower response' };
+var OTHER_COSTS = { food: 260000, linen: 170000, util: 380000 };
+var MIN_REAL_SECS = 3;            // 1 game minute = 3 real seconds
+var DAY_END = 23 * 60 + 59;
+var STATUS = {
+  c: { w: 'Ready', gl: '✓', bg: 'transparent', fg: '#9AD3B0', bd: '2px solid #86C3A0' },
+  d: { w: 'Dirty', gl: '!', bg: '#E0917A', fg: '#1A0F0B', bd: '2px solid #E0917A' },
+  g: { w: 'Cleaning', gl: '↻', bg: 'transparent', fg: '#9AD3B0', bd: '2px dashed #86C3A0' },
+  o: { w: 'In use', gl: '●', bg: '#2F4468', fg: '#E6EEFB', bd: '2px solid #5B7FB5' }
+};
+var MENU = [
+  ['Meals', [['bf', 'Breakfast platter', 3800], ['lu', 'Lunch platter', 4600], ['di', 'Dinner platter', 7200], ['de', 'Dessert plate', 2200]]],
+  ['Cold drinks', [['ch', 'Cherry juice', 900], ['ma', 'Mango juice', 900], ['st', 'Strawberry juice', 900], ['so', 'Soda', 600]]],
+  ['Coffee', [['co', 'Coffee', 600], ['la', 'Latte', 800], ['es', 'Espresso', 700], ['am', 'Americano', 700]]]
+];
+var GL = 'M12 8h24l-3 34H15z';
+var FOODIC = {
+  bf: ['M6 30h36M10 30c1 7 7 10 14 10s13-3 14-10', 'M16 22c0-5 4-8 9-7s8 3 7 7c-1 3-4 4-8 4s-8-1-8-4z', '#E8C14A'],
+  lu: ['M8 22c0-7 7-11 16-11s16 4 16 11H8zM8 34h32M10 34c0 4 3 6 6 6h16c3 0 6-2 6-6', 'M8 28c3 3 6-3 9 0s6-3 9 0 6-3 9 0 5-3 5-3', '#86C3A0'],
+  di: ['M6 36h36M9 36c0-9 6-16 15-16s15 7 15 16M24 16v4', 'M4 41h40', '#D07A5C'],
+  de: ['M13 28h22l-3 12H16zM12 28c-3-7 3-11 8-9 2-6 10-6 12 0 5-2 10 3 7 9', 'M24 12V8', '#F08CA2'],
+  ch: [GL, 'M19 32a4 4 0 1 0 8 0 4 4 0 1 0-8 0M27 35a4 4 0 1 0 8 0 4 4 0 1 0-8 0M23 28c1-6 5-9 9-10M31 31c0-5 1-9 1-13', '#C93A52'],
+  ma: [GL, 'M15 30c0-7 6-11 12-9 5 2 7 8 3 13-4 4-15 4-15-4zM27 21c0-3 2-5 5-5', '#E8A93A'],
+  st: [GL, 'M24 40c-7-3-9-9-8-14 4-2 12-2 16 0 1 5-1 11-8 14zM20 24l1-4h6l1 4', '#F08CA2'],
+  so: ['M14 12h20v28a3 3 0 0 1-3 3H17a3 3 0 0 1-3-3zM14 12c0-2 4-3 10-3s10 1 10 3M18 6l5 3', 'M14 22h20M14 32h20', '#5BB5C2'],
+  co: ['M10 18h24v14a8 8 0 0 1-8 8h-8a8 8 0 0 1-8-8zM34 22h3a4 4 0 0 1 0 8h-3', 'M18 6c-2 3 2 5 0 8M26 6c-2 3 2 5 0 8', '#D9D0BC'],
+  la: ['M13 10h22l-2 30H15z', 'M14 22h20M15 14h18M14 30h20', '#C69C6D'],
+  es: ['M14 24h18v6a8 8 0 0 1-8 8h-2a8 8 0 0 1-8-8zM32 26h2a3 3 0 0 1 0 6h-2M10 41h26', 'M23 8c-2 3 2 5 0 9', '#B07A4F'],
+  am: ['M12 16h24l-3 24H15zM10 16h28M14 11h20v5H14z', 'M15 28h18', '#8A6A4A']
+};
+var DEPTIC = {
+  Kitchen: ['M6 36h36M9 36c0-9 6-16 15-16s15 7 15 16', 'M24 14v6M20 12h8'],
+  Security: ['M24 5l15 6v11c0 10-6 17-15 21C15 39 9 32 9 22V11z', 'M17 24l5 5 9-10'],
+  Housekeeping: ['M30 5L21 27', 'M13 27h16l5 15H9z M17 33l-1 9M24 33v9'],
+  Taxi: ['M8 31l4-11a3 3 0 0 1 3-2h18a3 3 0 0 1 3 2l4 11v8H8z', 'M19 12h10v6H19zM13 39a3 3 0 1 0 0-.1M35 39a3 3 0 1 0 0-.1M8 31h32'],
+  Helicopter: ['M10 30c0-6 5-10 11-10h9c5 0 8 4 8 10v2H10z', 'M6 12h36M24 12v8M38 27h6M44 22v10M13 38h22']
+};
+var PAYIC = {
+  cash: ['M6 14h36v20H6z', 'M24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM11 19v2M37 27v2'],
+  card: ['M5 12h38a2 2 0 0 1 2 2v20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V14a2 2 0 0 1 2-2z', 'M3 20h42M9 29h10'],
+  mobile: ['M16 5h16a2 2 0 0 1 2 2v34a2 2 0 0 1-2 2H16a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z', 'M22 37h4M38 18c2 2 2 7 0 9M42 14c4 4 4 13 0 17']
+};
+var KEYIC = ['M8 20h32a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V22a2 2 0 0 1 2-2z M12 30h12M12 34h7', 'M17 12c4-4 10-4 14 0M21 16c2-2 4-2 6 0'];
+var NAMES = ['Ashworth', 'Whitfield', 'Okafor', 'Delacroix', 'Hartley', 'Nakamura', 'Moreau', 'Fitzgerald'];
+var SURNAMES = ['Brennan', 'Castellano', 'Lindqvist', 'Mbeki', 'Ferreira', 'Kowalski', 'Haddad', 'Sorensen', 'Ito', 'Verma', 'Duarte', 'Yilmaz', 'Whelan'];
+var REQUESTS = ['Could we have extra towels please?', 'Is the spa open this afternoon?', 'The air conditioning is too warm.', 'Could we get two more pillows?', 'Where can we book a taxi?', 'Could we have a quiet table for dinner?', 'The television will not turn on.', 'Could we have some ice please?'];
+var QUICK = ['Towels are on the way', 'Your dinner is ready', 'Taxi is waiting', 'Anything you need?'];
+var ANSWER = { 'Towels are on the way': 'Thank you, that was quick!', 'Your dinner is ready': 'Wonderful, we are coming down.', 'Taxi is waiting': 'Thank you, we are on our way.', 'Anything you need?': 'Yes please, could we have some ice?' };
+var HELP = {
+  occ: 'Occupancy: how full is the hotel?', price: 'Average price per room', earned: 'Earned per room we own', profit: 'Profit and margin'
+};
+var TIPPCT = [0, 10, 15, 20];
+var POOL = ['Whitfield', 'Okafor'];
+
+/* ================= helpers ================= */
+function $(id) { return document.getElementById(id); }
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function bp(c, b) { return Math.floor((c * b + 5000) / 10000); }
+function fmt(c) { var neg = c < 0; c = Math.abs(c); return (neg ? '−' : '') + '$' + (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+function fmt0(c) { var neg = c < 0; c = Math.abs(c); return (neg ? '−' : '') + '$' + Math.round(c / 100).toLocaleString('en-US'); }
+function clockTxt(m) { m = Math.max(0, Math.floor(m)); var h = Math.floor(m / 60) % 24, mi = m % 60; var ap = h >= 12 ? 'pm' : 'am'; var hh = h % 12 === 0 ? 12 : h % 12; return hh + ':' + (mi < 10 ? '0' : '') + mi + ' ' + ap; }
+function mm(t) { var p = /(\d+):(\d+) (am|pm)/.exec(t); var h = +p[1] % 12 + (p[3] === 'pm' ? 12 : 0); return h * 60 + +p[2]; }
+function svg(p1, p2, col, size, w) { return '<svg viewBox="0 0 48 48" width="' + size + '" height="' + size + '" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="' + p1 + '" stroke="#F2EBDA" stroke-width="' + (w || 2) + '"/><path d="' + p2 + '" stroke="' + col + '" stroke-width="' + (w || 2) + '"/></svg>'; }
+function roomNo(ti, i) { return String(TYPES[ti].fl * 100 + i + 1); }
+function typeOf(room) { var fl = Math.floor(+room / 100); for (var i = 0; i < TYPES.length; i++) if (TYPES[i].fl === fl) return i; return 0; }
+function rnd(n) { var a = new Uint32Array(1); (window.crypto || window.msCrypto).getRandomValues(a); return a[0] % n; }
+
+/* ================= state ================= */
+var S, UI;
+function seed() {
+  var s = { schema: SCHEMA, clock: 14 * 60 + 30, sub: 0, rooms: {}, stays: {}, nextId: 1, nextCi: 1, msgs: {}, read: {}, orders: [], codes: [], staff: Object.assign({}, DEF_STAFF),
+    today: { rooms: 2448600, dining: 551400, spa: 180000, taxi: 120000, sold: 20, foodAdd: 0 },
+    hist: [[221, 165], [246, 184], [280, 209], [262, 196], [294, 220], [303, 227]], tips: 0, mute: false, selRoom: '11304', ended: false };
+  var gold = ['7015', '11301', '11304', '11307', '13201', '13203'], plat = ['15701', '18101'], silver = ['7001', '7002', '11302', '11305'];
+  var fancy = { '11304': ['Whitfield', 4, 3], '7010': ['Mr. A. Okafor', 1, 2], '15701': ['Delacroix-Hart', 2, 2], '11307': ['Hale', 3, 3], '13203': ['Tanaka', 2, 2] };
+  var si = 0, ciList = [];
+  TYPES.forEach(function (t, ti) {
+    t.init.split('').forEach(function (ch, i) {
+      var no = roomNo(ti, i);
+      s.rooms[no] = { s: ch, doneAt: 0 };
+      if (ch === 'o') {
+        var f = fancy[no];
+        var tier = plat.indexOf(no) >= 0 ? 3 : gold.indexOf(no) >= 0 ? 2 : silver.indexOf(no) >= 0 ? 1 : 0;
+        var name = f ? f[0] : SURNAMES[si++ % SURNAMES.length];
+        var party = f ? f[1] : 1 + (+no % 3);
+        var nights = f ? f[2] : (+no % 2 ? 3 : 2);
+        var id = s.nextId++;
+        s.stays[id] = { id: id, name: name, party: party, room: no, ti: ti, tier: tier, nights: nights, lines: [], code: '', ci: 0, reqs: [] };
+        s.rooms[no].stay = id;
+        ciList.push(id);
+      }
+    });
+  });
+  // seed check-in order: Whitfield newest, Okafor, Delacroix-Hart, then the rest
+  var order = ['11304', '7010', '15701'];
+  var rest = ciList.filter(function (id) { return order.indexOf(s.stays[id].room) < 0; });
+  var n = rest.length + order.length;
+  order.forEach(function (r) { s.stays[s.rooms[r].stay].ci = n--; });
+  rest.forEach(function (id) { s.stays[id].ci = n--; });
+  s.nextCi = ciList.length + 1;
+  Object.keys(s.stays).forEach(function (id) { s.stays[id].code = newCode(s); });
+  // Whitfield's room service
+  var w = s.stays[s.rooms['11304'].stay];
+  w.lines = [{ k: 'food', id: 'di', name: 'Dinner platter', q: 2, unit: 7200 }, { k: 'food', id: 'de', name: 'Dessert plate', q: 1, unit: 2200 }, { k: 'food', id: 'ma', name: 'Mango juice', q: 2, unit: 900 }, { k: 'food', id: 'es', name: 'Espresso', q: 1, unit: 700 }];
+  // seeded messages
+  var M = function (a) { return a.map(function (x) { return { f: x[0], t: x[1], m: mm(x[2]) }; }); };
+  s.msgs['11307'] = M([['h', 'Welcome to Grand Meridian, Mrs. Hale. Is there anything you need?', '12:40 pm'], ['g', 'We would love a dinner table at eight.', '12:52 pm'], ['h', 'Done. Your table is booked.', '12:54 pm'], ['g', 'Hello, could we have extra towels please?', '2:14 pm'], ['h', 'Of course. Housekeeping is on the way.', '2:15 pm'], ['g', 'Thank you! Could we also get two more pillows?', '2:19 pm']]);
+  s.msgs['13203'] = M([['g', 'Is the spa open this afternoon?', '2:07 pm']]);
+  s.msgs['7010'] = M([['g', 'The television will not turn on.', '2:02 pm'], ['h', 'Sorry about that. I will send someone up.', '2:04 pm'], ['g', 'It still does not work.', '2:11 pm']]);
+  s.msgs['15701'] = M([['h', 'Welcome to Grand Meridian. Anything you need?', '11:30 am'], ['g', 'A bottle of champagne would be lovely.', '11:34 am'], ['h', 'On its way, with our compliments.', '11:36 am']]);
+  return s;
+}
+function newCode(s) {
+  for (var k = 0; k < 200; k++) {
+    var c = String(100000 + rnd(900000));
+    var used = s.codes.indexOf(c) >= 0;
+    Object.keys(s.stays).forEach(function (id) { if (s.stays[id].code === c) used = true; });
+    if (!used) { s.codes.push(c); return c; }
+  }
+  return String(100000 + rnd(900000));
+}
+function load() {
+  try {
+    var raw = localStorage.getItem(KEY);
+    if (!raw) return seed();
+    var d = JSON.parse(raw);
+    if (!d || typeof d.schema !== 'number') throw new Error('bad');
+    if (d.schema > SCHEMA) { localStorage.setItem(KEY + '.backup', raw); return seed(); }
+    // migrate chain (none yet): while (d.schema < SCHEMA) d = migrate[d.schema](d)
+    return d;
+  } catch (e) {
+    try { localStorage.setItem(KEY + '.backup', localStorage.getItem(KEY) || ''); } catch (e2) {}
+    return seed();
+  }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+function freshUI() { return { screen: 'front', ci: null, pay: null, kc: 0, out: null, cart: {}, sent: false, call: null, draft: '', modal: null, toast: null, rsDone: 0 }; }
+
+/* ================= money ================= */
+function hotelBill(ti, nights, tier) {
+  var room = TYPES[ti].rate * nights, pct = TIERS[tier][1];
+  var disc = bp(room, pct * 100), after = room - disc, svc = bp(after, SVC), tax = bp(after, HTAX);
+  return { room: room, disc: disc, after: after, svc: svc, tax: tax, total: after + svc + tax, pct: pct };
+}
+function foodBill(stay) {
+  var sub = 0, items = {}, order = [];
+  stay.lines.forEach(function (l) { if (l.k !== 'food') return; sub += l.q * l.unit; if (!items[l.id]) { items[l.id] = { name: l.name, q: 0, unit: l.unit }; order.push(l.id); } items[l.id].q += l.q; });
+  var svc = bp(sub, SVC), tax = bp(sub, FTAX);
+  return { sub: sub, svc: svc, tax: tax, total: sub + svc + tax, items: order.map(function (i) { return items[i]; }) };
+}
+function otherLines(stay) { return stay.lines.filter(function (l) { return l.k === 'other'; }); }
+function otherTotal(stay) { return otherLines(stay).reduce(function (a, l) { return a + l.unit * l.q; }, 0); }
+function bill(stay) {
+  var h = hotelBill(stay.ti, stay.nights, stay.tier), f = foodBill(stay), o = otherTotal(stay);
+  var folio = h.total + f.total + o;
+  return { h: h, f: f, o: o, folio: folio, due: folio - h.total, points: Math.floor((h.after + f.sub) / 100) };
+}
+function tipAmt(stay, pct) { return bp(bill(stay).folio, pct * 100); }
+
+/* ================= derived ================= */
+function counts() { var c = { c: 0, d: 0, g: 0, o: 0 }; Object.keys(S.rooms).forEach(function (r) { c[S.rooms[r].s]++; }); return c; }
+function inUse() { return Object.keys(S.rooms).filter(function (r) { return S.rooms[r].s === 'o'; }).sort(function (a, b) { return a - b; }); }
+function stayAt(room) { var r = S.rooms[room]; return r && r.stay ? S.stays[r.stay] : null; }
+function title(st) { return st.name + (st.party > 1 && st.name.indexOf('Mr.') !== 0 ? ' party' : ''); }
+function subline(st) { return title(st) + ' · ' + TYPES[st.ti].n; }
+function wages() { var w = 0; Object.keys(DEPT).forEach(function (k) { w += S.staff[k] * DEPT[k][1] * 100; }); return w; }
+function otherCosts() { return OTHER_COSTS.food + S.today.foodAdd + OTHER_COSTS.linen + OTHER_COSTS.util; }
+function revenue() { var t = S.today; return t.rooms + t.dining + t.spa + t.taxi; }
+function profit() { return revenue() - wages() - otherCosts(); }
+function short(k) { return S.staff[k] < DEPT[k][2]; }
+function cleanMins() { return short('hk') ? 20 : 10; }
+function foodMins() { return short('kt') ? 25 : 12; }
+function selRoom() { var u = inUse(); if (u.indexOf(S.selRoom) < 0) S.selRoom = u[0] || ''; return S.selRoom; }
+function unread(room) { var h = S.msgs[room] || []; return h.length > 0 && h[h.length - 1].f === 'g' && !S.read[room]; }
+function threads() {
+  return Object.keys(S.msgs).filter(function (r) { return S.msgs[r].length && stayAt(r); }).sort(function (a, b) { var A = S.msgs[a], B = S.msgs[b]; return B[B.length - 1].m - A[A.length - 1].m; });
+}
+function unreadRooms() { return threads().filter(unread); }
+
+/* ================= sound ================= */
+var AC = null;
+function audio() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function tone(f, t0, d, vol, type) {
+  var a = audio(); if (!a) return;
+  var o = a.createOscillator(), g = a.createGain();
+  o.type = type || 'sine'; o.frequency.value = f;
+  var t = a.currentTime + t0;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + 0.05);
+}
+function snd(kind) {
+  if (S.mute) return;
+  if (kind === 'tap') tone(880, 0, 0.06, 0.05);
+  else if (kind === 'ok') { tone(660, 0, 0.12, 0.07); tone(880, 0.1, 0.2, 0.07); }
+  else if (kind === 'bell') { tone(1318, 0, 0.9, 0.08); tone(1976, 0, 0.6, 0.03); }
+  else if (kind === 'ready') { tone(784, 0, 0.18, 0.06); tone(988, 0.12, 0.18, 0.06); tone(1175, 0.24, 0.3, 0.06); }
+  else if (kind === 'msg') { tone(520, 0, 0.12, 0.06); tone(700, 0.1, 0.18, 0.06); }
+  else if (kind === 'cash') { tone(1568, 0, 0.1, 0.05, 'triangle'); tone(2093, 0.07, 0.3, 0.05, 'triangle'); }
+  else if (kind === 'soft') tone(330, 0, 0.18, 0.05);
+}
+
+/* ================= toast ================= */
+var toastTimer = null;
+function toast(msg, sound) {
+  UI.toast = msg; if (sound) snd(sound);
+  clearTimeout(toastTimer); toastTimer = setTimeout(function () { UI.toast = null; var t = $('toast'); if (t) t.remove(); }, 3500);
+}
+
+/* ================= views ================= */
+function tabsFor(s) { return s === 'dining' ? 'dining' : s === 'phone' ? 'phone' : s === 'revenue' ? 'revenue' : 'front'; }
+function header() {
+  var cur = tabsFor(UI.screen);
+  function tab(id, label) { return '<button class="tab' + (cur === id ? ' on' : '') + '" data-a="tab" data-v="' + id + '">' + label + '</button>'; }
+  return '<div class="row center between" style="gap:16px;height:76px;padding:0 32px;border-bottom:1px solid #2E2A1F;flex:none">' +
+    '<div><div class="serif" style="font-size:23px;letter-spacing:.18em;line-height:1">GRAND MERIDIAN</div><div style="font-size:13px;letter-spacing:.14em;color:#C9BFA6;margin-top:6px">GENERAL MANAGER · OLLIE</div></div>' +
+    '<div class="row" style="gap:2px">' + tab('front', 'Front desk') + tab('dining', 'Room service') + tab('phone', 'Messages') + tab('revenue', 'Revenue') + '</div>' +
+    '<div class="row center" style="gap:14px">' + hstat('<span id="clk">' + clockTxt(S.clock) + '</span>', 'Hotel time') + hstat('<span id="hrev">' + fmt0(revenue()) + '</span>', 'Revenue today') + hstat('<span id="hocc">' + Math.round(counts().o / TOTAL_ROOMS * 100) + '%</span>', 'Occupancy') +
+    '<button data-a="mute" style="height:44px;padding:0 14px;border-radius:22px;border:1px solid #6B614B;background:transparent;color:#D9D0BC;font-size:13px">' + (S.mute ? 'Sound off' : 'Sound on') + '</button></div></div>';
+}
+function hstat(v, l) { return '<div style="text-align:right"><div class="serif" style="font-size:25px;line-height:1">' + v + '</div><div style="font-size:13px;color:#C9BFA6;margin-top:3px">' + l + '</div></div>'; }
+function roomCard(no, a, b) {
+  return '<div class="roomcard"><div><div style="font-size:13px;letter-spacing:.14em;color:#C9BFA6">ROOM</div><div class="serif" style="font-size:48px;line-height:1;margin-top:2px">' + esc(no || '–') + '</div></div><div style="text-align:right;font-size:13px;line-height:1.45;color:#D9D0BC">' + esc(a || '') + '<br>' + esc(b || '') + '</div></div>';
+}
+function body(inner) { return '<div style="flex:1;display:flex;gap:24px;padding:20px 32px;min-height:0">' + inner + '</div>'; }
+function crumb(parts) {
+  return '<div class="row center" style="gap:10px;height:40px;font-size:14px;color:#C9BFA6">' + parts.map(function (p, i) { return (i ? '<span>/</span>' : '') + (p[1] ? '<button data-a="go" data-v="' + p[1] + '" style="background:transparent;border:0;padding:0;height:44px;color:#D9D0BC;font-size:14px">‹ ' + p[0] + '</button>' : '<span style="color:#F2EBDA">' + p[0] + '</span>'); }).join('') + '</div>';
+}
+
+/* ---- front desk ---- */
+function viewFront() {
+  var c = counts();
+  var stays = Object.keys(S.stays).map(function (i) { return S.stays[i]; }).sort(function (a, b) { return b.ci - a.ci; });
+  var cards = stays.slice(0, 3).map(function (st) {
+    var b = bill(st);
+    var badge = st.tier > 0 ? '<span style="font-size:13px;letter-spacing:.08em;border:1px solid #6B614B;border-radius:12px;padding:3px 9px">' + TIERS[st.tier][0].toUpperCase() + '</span>' : '';
+    function btn(l, a, strong) { return '<button data-a="' + a + '" data-v="' + st.room + '" style="flex:1;height:44px;border-radius:22px;border:1px solid ' + (strong ? '#F2EBDA' : '#6B614B') + ';background:transparent;font-size:13px;font-weight:600">' + l + '</button>'; }
+    return '<div class="dark col" style="padding:14px 16px;gap:6px"><div class="row between center"><div class="serif" style="font-size:23px">' + esc(title(st)) + '</div><div>' + badge + '</div></div>' +
+      '<div style="font-size:13px;color:#D9D0BC">Room ' + st.room + ' · Party of ' + st.party + ' · ' + TYPES[st.ti].n + '</div>' +
+      '<div style="font-size:13px;color:#C9BFA6">Bill so far <span style="color:#F2EBDA;font-weight:600;font-size:15px">' + fmt(b.folio) + '</span></div>' +
+      '<div class="row" style="gap:6px;margin-top:2px">' + btn('Room service', 'toDining') + btn('Message', 'toPhone') + btn('Check out', 'toOut', true) + '</div></div>';
+  }).join('');
+  var side = '<div class="side" style="gap:12px"><button class="gold hint" data-a="newGuest" style="height:60px;border-radius:30px">+ New guest</button>' +
+    '<div class="row between" style="align-items:baseline;margin-top:4px"><div class="serif" style="font-size:26px">In the hotel</div><div style="font-size:13px;color:#C9BFA6">' + Math.min(3, stays.length) + ' recent of ' + stays.length + ' stays</div></div>' + (cards || '<div style="color:#C9BFA6;font-size:15px;line-height:1.5">No guests yet. Tap + New guest to check one in.</div>') + '</div>';
+  var legend = [['c', 'Ready for guests', c.c], ['d', 'Needs cleaning', c.d], ['g', 'Being cleaned', c.g], ['o', 'Guest staying', c.o]].map(function (x) {
+    var st = STATUS[x[0]];
+    return '<span class="row center" style="gap:6px"><span style="width:20px;height:20px;border-radius:4px;background:' + st.bg + ';border:' + st.bd + ';color:' + st.fg + ';font-size:' + (x[0] === 'o' ? 9 : 12) + 'px;font-weight:700;display:flex;align-items:center;justify-content:center">' + st.gl + '</span>' + x[1] + ' · ' + x[2] + '</span>';
+  }).join('');
+  var tower = TYPES.map(function (t, ti) {
+    var chips = t.init.split('').map(function (_, i) {
+      var no = roomNo(ti, i), st = STATUS[S.rooms[no].s];
+      return '<button data-a="chip" data-v="' + no + '" style="width:58px;height:48px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;padding:0;background:' + st.bg + ';color:' + st.fg + ';border:' + st.bd + '"><span style="font-size:13px;font-weight:600">' + st.gl + ' ' + no + '</span><span style="font-size:12px">' + st.w + '</span></button>';
+    }).join('');
+    return '<div class="row" style="gap:14px;align-items:flex-start;border-top:1px solid #2E2A1F;padding-top:8px"><div style="width:150px;flex:none"><div class="serif" style="font-size:18px;line-height:1.15">' + t.n + '</div><div style="font-size:13px;color:#C9BFA6;margin-top:2px">Floor ' + t.fl + ' · ' + t.init.length + (t.init.length === 1 ? ' room' : ' rooms') + '</div></div><div class="row" style="flex-wrap:wrap;gap:6px;flex:1;min-width:0">' + chips + '</div></div>';
+  }).join('');
+  var ur = unreadRooms();
+  var right = '<div class="col" style="flex:1;min-width:0;gap:14px"><div class="panel col" style="padding:14px 20px;gap:8px"><div class="row between center" style="gap:12px;flex-wrap:wrap"><div class="serif" style="font-size:26px">The tower</div><div class="row center" style="gap:10px;font-size:13px;color:#D9D0BC">' + legend + '</div></div>' + tower + '</div>' +
+    '<div class="row" style="gap:14px"><div class="panel" style="flex:1;padding:12px 16px"><div class="cap">HOUSEKEEPING</div><div class="serif" style="font-size:23px;margin-top:3px">' + c.d + (c.d === 1 ? ' dirty room' : ' dirty rooms') + '</div><div style="font-size:13px;color:#D9D0BC">Tap a dirty room to send housekeeping</div></div>' +
+    '<div class="panel" style="flex:1;padding:12px 16px"><div class="cap">CONCIERGE</div><div class="serif" style="font-size:23px;margin-top:3px">2 bookings</div><div style="font-size:13px;color:#D9D0BC">Spa 3 pm · Taxi 5 pm</div></div>' +
+    '<button data-a="tab" data-v="phone" class="panel" style="flex:1;padding:12px 16px;text-align:left;display:block"><div class="cap">MESSAGES</div><div class="serif" style="font-size:23px;margin-top:3px">' + ur.length + ' unread</div><div style="font-size:13px;color:#D9D0BC">' + (ur.length ? 'Room ' + ur[0] + ' waiting' : 'All answered') + '</div></button></div></div>';
+  return body(side + right);
+}
+
+/* ---- check-in ---- */
+function viewCheckIn() {
+  var f = UI.ci, t = TYPES[f.ti];
+  var ready = readyRooms(f.ti);
+  if (ready.indexOf(f.room) < 0) f.room = ready.indexOf(defaultRoom(f.ti)) >= 0 ? defaultRoom(f.ti) : (ready[0] || null);
+  var valid = f.name.trim() !== '' && !!f.room;
+  var gdefs = TIERS.map(function (g, i) { return '<button class="pill' + (i === f.tier ? ' on' : '') + '" data-a="ciTier" data-v="' + i + '" style="height:44px;padding:0 16px;font-size:14px">' + g[0] + (g[1] ? ' ' + g[1] + '%' : '') + '</button>'; }).join('');
+  var reqs = ['Quiet floor', 'Champagne', 'Extra bed', 'Spa booking'].map(function (r) { var on = !!f.reqs[r]; return '<button class="pill' + (on ? ' on' : '') + '" data-a="ciReq" data-v="' + r + '" style="height:44px;padding:0 16px;font-size:14px;' + (on ? '' : 'color:#D9D0BC') + '">' + (on ? '✓ ' : '') + r + '</button>'; }).join('');
+  var side = '<div class="side" style="gap:10px">' + roomCard(f.room, t.n, 'Floor ' + t.fl) +
+    '<div class="dark row between center" style="padding:8px 14px"><div><div class="cap">PARTY SIZE</div><div style="font-size:13px;color:#D9D0BC;margin-top:3px">Guests staying</div></div><div class="row center" style="gap:12px"><button class="round" data-a="party" data-v="-1" aria-label="Fewer guests" style="width:48px;height:48px;border-radius:24px;font-size:26px">−</button><div class="serif" style="font-size:38px;width:40px;text-align:center;line-height:1">' + f.party + '</div><button class="round" data-a="party" data-v="1" aria-label="More guests" style="width:48px;height:48px;border-radius:24px;font-size:26px">+</button></div></div>' +
+    '<div class="cap" style="margin-top:6px">GUEST LOYALTY TIER</div><div class="row" style="gap:8px;flex-wrap:wrap">' + gdefs + '</div>' +
+    '<div class="cap" style="margin-top:6px">SPECIAL REQUESTS</div><div class="row" style="flex-wrap:wrap;gap:8px">' + reqs + '</div>' +
+    '<div class="col" style="margin-top:auto;gap:8px"><div style="font-size:13px;color:#D9D0BC;line-height:1.5">3 nights · party of ' + f.party + '<br>' + TIERS[f.tier][0] + (TIERS[f.tier][1] ? ' · ' + TIERS[f.tier][1] + '% off rooms' : ' · full rate') + '</div>' +
+    (valid ? '<button class="gold hint" data-a="ciNext" style="height:52px;border-radius:26px;font-size:16px">Continue to payment</button>' : '<div class="off" style="height:52px;border-radius:26px;font-size:15px">' + (f.name.trim() === '' ? 'Type a guest name to continue' : 'Pick a ready room to continue') + '</div>') + '</div></div>';
+  function mk(str) { return str.split('').map(function (c) { return '<button class="key" data-a="key" data-v="' + c + '" style="width:62px">' + c + '</button>'; }).join(''); }
+  var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map(function (r) { return '<div class="row" style="gap:8px;justify-content:center">' + mk(r) + '</div>'; }).join('') +
+    '<div class="row" style="gap:8px;justify-content:center"><button class="key" data-a="key" data-v="-" style="width:62px">-</button><button class="key" data-a="key" data-v="\'" style="width:62px">\'</button><button class="key" data-a="key" data-v=" " style="width:250px">Space</button><button class="key" data-a="del" style="width:120px">Delete</button><button class="key" data-a="clear" style="width:100px">Clear</button></div>';
+  var types = TYPES.map(function (ty, i) {
+    var n = readyRooms(i).length, on = i === f.ti;
+    return '<button data-a="ciType" data-v="' + i + '" style="text-align:left;height:80px;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;background:' + (on ? '#2E2A1F' : '#16140F') + ';border:' + (on ? '2px solid #F2EBDA' : '1px solid #2E2A1F') + ';opacity:' + (n ? 1 : .55) + '"><div class="serif" style="font-size:19px;line-height:1.1">' + ty.n + '</div><div class="row between" style="width:100%;font-size:13px;color:#D9D0BC"><span>Floor ' + ty.fl + ' · ' + (n ? n + ' ready' : 'none ready') + '</span><span style="font-weight:600;color:#F2EBDA">' + fmt0(ty.rate) + '</span></div></button>';
+  }).join('');
+  var avail = ready.length ? ready.map(function (n) { var on = n === f.room; return '<button data-a="ciRoom" data-v="' + n + '" style="width:84px;height:56px;border-radius:10px;font-size:18px;font-weight:600;color:' + (on ? '#F2EBDA' : '#9AD3B0') + ';background:' + (on ? '#2E2A1F' : 'transparent') + ';border:' + (on ? '2px solid #F2EBDA' : '2px solid #86C3A0') + '">' + n + '</button>'; }).join('') : '<div style="color:#C9BFA6;font-size:15px">No ready rooms on this floor. Pick another room type, or clean a dirty room first.</div>';
+  var right = '<div class="col" style="flex:1;min-width:0;gap:12px"><div class="panel" style="border-color:#F2EBDA;padding:8px 18px"><div class="cap">GUEST NAME</div><div class="row between center" style="gap:12px"><div class="serif row center" style="font-size:36px;line-height:1.2;min-height:44px">' + esc(f.name) + '<span style="width:2px;height:32px;background:#F2EBDA;margin-left:3px"></span>' + (f.name ? '' : '<span style="font-size:26px;color:#A89F8A;margin-left:10px">Type a guest name</span>') + '</div><button data-a="rname" style="flex:none;height:44px;padding:0 18px;border-radius:22px;border:1px solid #A89F8A;background:transparent;font-size:14px;font-weight:600">Random name</button></div></div>' +
+    '<div class="col center" style="gap:6px">' + rows + '</div>' +
+    '<div class="serif" style="font-size:28px;margin-top:4px">Choose a room type</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' + types + '</div>' +
+    '<div class="serif" style="font-size:28px;margin-top:2px">Select a room</div><div class="row center" style="gap:10px">' + avail + '</div></div>';
+  return body(side + right);
+}
+function readyRooms(ti) { var out = []; TYPES[ti].init.split('').forEach(function (_, i) { var no = roomNo(ti, i); if (S.rooms[no].s === 'c') out.push(no); }); return out; }
+function defaultRoom(ti) { var r = readyRooms(ti); return r[0]; }
+
+/* ---- payment (shared by check-in and checkout) ---- */
+function cashOptions(total) {
+  var a = total, b = Math.ceil(total / 5000) * 5000, c = Math.ceil(total / 10000) * 10000;
+  if (c <= b) c = b + 10000;
+  var d = c + 50000; var out = [a];
+  [b, c, d].forEach(function (x) { if (out.indexOf(x) < 0) out.push(x); });
+  return out;
+}
+function viewPay(kind) {
+  var P = UI.pay, isIn = kind === 'in';
+  var info = payInfo(kind);
+  var TOTAL = info.total;
+  var needPay = TOTAL > 0;
+  var live = !P.paid;
+  var method = P.method;
+  if (P.recv === undefined || P.recv === null) P.recv = TOTAL;
+  var ready = (!needPay || !!method) && !P.paid;
+  var cta;
+  if (P.paid) cta = '<button class="gold hint" data-a="' + (isIn ? 'toKeys' : 'finishOut') + '" style="font-size:17px">' + (isIn ? 'Paid ✓ · Make the keycards' : 'Paid ✓ · Back to front desk') + '</button>';
+  else if (ready) cta = '<button class="gold hint" data-a="confirmPay">' + (needPay ? 'Confirm payment' : 'Check out') + '</button>';
+  else cta = '<div class="off">Choose a payment method</div>';
+  var billRows = info.rows.map(function (r) { return '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('');
+  var side = '<div class="side" style="gap:10px">' + roomCard(info.room, info.a, info.b) +
+    '<div class="dark col" style="padding:14px 16px;gap:8px"><div class="cap">BILL</div>' + billRows + '<div class="col" style="border-top:1px solid #6B614B;padding-top:10px;margin-top:2px;gap:2px"><span class="serif" style="font-size:22px">Total to pay</span><span class="serif" style="font-size:54px;font-weight:600;line-height:1.05">' + fmt(TOTAL) + '</span></div></div>' +
+    '<div style="margin-top:auto">' + cta + '</div></div>';
+  var methods = [['cash', 'Cash', 'Count it and give change'], ['card', 'Card', 'Tap or insert at the reader'], ['mobile', 'Mobile payment', 'Phone or watch']].map(function (m) {
+    var on = method === m[0];
+    return '<button data-a="method" data-v="' + m[0] + '" style="flex:1;min-width:0;height:150px;border-radius:16px;padding:16px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;background:' + (on ? '#2E2A1F' : '#16140F') + ';border:' + (on ? '2px solid #F2EBDA' : '1px solid #2E2A1F') + '">' + svg(PAYIC[m[0]][0], PAYIC[m[0]][1], '#C9BFA6', 52) + '<div><div class="serif" style="font-size:28px;line-height:1.1">' + m[1] + '</div><div style="font-size:14px;color:#D9D0BC;margin-top:3px">' + m[2] + '</div></div></button>';
+  }).join('');
+  var heads = { none: 'PAYMENT DETAILS', cash: 'CASH RECEIVED', card: 'CARD', mobile: 'MOBILE PAYMENT' };
+  var bodies = { none: 'Pick cash, card or mobile payment above. The gold button wakes up when you do.', card: 'Tap or insert the card at the reader, then press Confirm payment.', mobile: 'Hold the phone or watch near the reader, then press Confirm payment.' };
+  var detail;
+  if (!needPay) detail = '<div style="font-size:16px;color:#D9D0BC;line-height:1.5">Nothing to pay. The room was paid at check-in and there are no extras. Press Check out.</div>';
+  else if (method === 'cash') {
+    var corr = P.recv - TOTAL, picked = P.pickc === undefined ? null : P.pickc, solved = P.shown || picked === corr;
+    var opts = cashOptions(TOTAL).map(function (c) { var on = c === P.recv; return '<button class="pill' + (on ? ' on' : '') + '" data-a="recv" data-v="' + c + '" style="padding:0 18px">' + (c === TOTAL ? 'Exact · ' : '') + fmt(c) + '</button>'; }).join('');
+    var d1 = corr + 1000, d2 = corr >= 1000 ? corr - 1000 : corr + 2000;
+    var chg = corr === 0 ? '' : [corr, d1, d2].sort(function (a, b) { return a - b; }).map(function (c) {
+      var isP = picked === c, good = c === corr && solved;
+      return '<button data-a="chg" data-v="' + c + '" style="height:48px;padding:0 20px;border-radius:24px;font-size:17px;font-weight:600;color:' + (good ? '#9AD3B0' : '#F2EBDA') + ';background:' + (isP ? '#2E2A1F' : 'transparent') + ';border:' + (good ? '2px solid #86C3A0' : isP ? '1px solid #F2EBDA' : '1px solid #6B614B') + '">' + fmt(c) + '</button>';
+    }).join('');
+    var sum = corr === 0 ? fmt(P.recv) + ' handed over = exactly the bill' : (solved ? fmt(P.recv) + ' − ' + fmt(TOTAL) + ' = ' + fmt(corr) : fmt(P.recv) + ' handed over − ' + fmt(TOTAL) + ' bill = ?');
+    var msg = corr === 0 ? 'Exact amount, so there is no change to give.' : (P.shown ? 'The change is ' + fmt(corr) + '. Hand it back to the guest.' : (picked === null ? 'Work out the change, then pick it.' : (picked === corr ? 'Yes! ' + fmt(corr) + ' is right. Hand it back to the guest.' : 'Not quite. Try the subtraction again, or tap Show me.')));
+    detail = '<div class="row" style="gap:8px;flex-wrap:wrap">' + opts + '</div><div class="serif" style="font-size:26px;line-height:1.2">' + sum + '</div>' +
+      (corr === 0 ? '' : '<div class="row center" style="gap:8px;flex-wrap:wrap"><span style="font-size:16px;color:#D9D0BC">Change to give back:</span>' + chg + '<button data-a="showAns" style="height:44px;padding:0 14px;border-radius:22px;border:0;background:transparent;color:#C9BFA6;font-size:14px;text-decoration:underline">Show me</button></div>') +
+      '<div style="font-size:15px;font-weight:600;color:' + (solved || corr === 0 ? '#9AD3B0' : '#D9D0BC') + '">' + msg + '</div>';
+  } else detail = '<div style="font-size:16px;color:#D9D0BC;line-height:1.5">' + bodies[method || 'none'] + '</div>';
+  var status = !P.paid ? '' : (!needPay ? 'Checked out ✓' : (method === 'cash' ? 'Paid in cash · change given ' + fmt(P.recv - TOTAL) : (method === 'card' ? 'Approved ✓ · paid by card' : 'Approved ✓ · paid by mobile payment')));
+  var codeShown = P.paid;
+  var code = '<div class="row center between"><div class="serif" style="font-size:50px;letter-spacing:.18em;line-height:1.1;color:' + (codeShown ? '#F2EBDA' : '#A89F8A') + '">' + (codeShown ? info.code : '••••••') + '</div><button data-a="copy" style="height:48px;padding:0 20px;border-radius:24px;border:1px solid #F2EBDA;background:transparent;font-size:15px;font-weight:600;white-space:nowrap;flex:none;opacity:' + (codeShown ? 1 : .4) + '">' + (P.copied && codeShown ? 'Copied ✓' : 'Copy code') + '</button></div>';
+  var right = '<div class="col" style="flex:1;min-width:0;gap:14px">' + crumb(isIn ? [['New guest', 'checkin'], ['Payment']] : [['Checkout', 'pay'], ['Payment']]) +
+    '<div class="serif" style="font-size:34px;line-height:1.1">How is the guest paying?</div><div class="row" style="gap:14px">' + (needPay ? methods : '') + '</div>' +
+    '<div class="panel col" style="padding:16px 20px;gap:12px;min-height:170px"><div class="cap">' + (needPay ? heads[method || 'none'] : 'PAYMENT DETAILS') + '</div>' + detail + '<div style="font-size:15px;font-weight:600;color:#9AD3B0">' + status + '</div></div>' +
+    '<div class="col" style="background:#1D1A13;border:1px solid ' + (codeShown ? '#F2EBDA' : '#2E2A1F') + ';border-radius:14px;padding:14px 18px;gap:6px"><div class="cap">' + (codeShown ? 'PAYMENT RECEIVED · BOOKING CODE' : (isIn ? 'BOOKING CODE APPEARS AFTER PAYMENT' : 'BOOKING CODE')) + '</div>' + code + '<div style="font-size:13px;color:#D9D0BC">' + info.points + '</div></div></div>';
+  return body(side + right);
+}
+function payInfo(kind) {
+  if (kind === 'in') {
+    var f = UI.ci, h = hotelBill(f.ti, 3, f.tier);
+    return { total: h.total, room: f.room, a: f.name + ' party of ' + f.party, b: TIERS[f.tier][0] + ' · 3 nights', rows: [['Hotel · 3 nights', fmt(h.total)]], code: UI.pay.code || '••••••',
+      points: UI.pay.paid ? TIERS[f.tier][0] + ' tier' + (TIERS[f.tier][1] ? ' · ' + TIERS[f.tier][1] + '% off rooms applied' : ' · full rate') + '. Points are added at checkout' : 'Keep the booking code for the whole stay' };
+  }
+  var st = outStay(), b = bill(st), tip = tipAmt(st, UI.out.tip);
+  return { total: b.due + tip, room: st.room, a: title(st) + ' of ' + st.party, b: TIERS[st.tier][0] + ' · ' + st.nights + ' nights',
+    rows: [['Hotel · ' + st.nights + ' nights', fmt(b.h.total)], ['Paid at check-in', fmt(-b.h.total)], ['Room service', fmt(b.f.total)]].concat(b.o ? [['Taxi and tours', fmt(b.o)]] : []).concat([['Extra for staff', fmt(tip)]]), code: st.code,
+    points: UI.pay.paid ? '+' + b.points.toLocaleString('en-US') + ' loyalty points · ' + TIERS[st.tier][0] + ' tier' + (TIERS[st.tier][1] ? ', ' + TIERS[st.tier][1] + '% off rooms' : '') : 'Loyalty points are added once the bill is paid' };
+}
+function outStay() { return S.stays[UI.out.stayId] || UI.out.closed; }
+
+/* ---- keycards ---- */
+function viewKeys() {
+  var f = UI.ci, n = f.party >= 2 ? 2 : 1, got = UI.kc, done = got >= n;
+  var cards = [];
+  for (var i = 0; i < n; i++) {
+    var st = i < got ? 'Scanned ✓' : (i === got ? 'Ready to scan' : 'Waiting');
+    cards.push('<div class="col between" style="flex:1;border-radius:16px;padding:16px 18px;background:#16140F;border:' + (i === got && !done ? '2px solid #F2EBDA' : (i < got ? '2px solid #86C3A0' : '1px solid #2E2A1F')) + '"><div class="row between"><span class="cap">KEYCARD ' + (i + 1) + '</span><span style="font-size:13px;font-weight:600;color:' + (i < got ? '#9AD3B0' : '#F2EBDA') + '">' + st + '</span></div><div class="serif" style="font-size:34px">Room ' + f.room + '</div><div style="font-size:13px;color:#C9BFA6">Opens this room only</div></div>');
+  }
+  var side = '<div class="side" style="gap:10px">' + roomCard(f.room, f.name + ' party of ' + f.party, TIERS[f.tier][0] + ' · 3 nights') +
+    '<div class="dark col" style="padding:12px 16px;gap:8px"><div class="cap">CHECK-IN</div><div class="row between" style="font-size:14px"><span>Payment</span><span style="color:#9AD3B0;font-weight:600">Paid ✓</span></div><div class="row between" style="font-size:14px"><span>Booking code</span><span style="font-weight:600;letter-spacing:.1em">' + UI.pay.code + '</span></div><div class="row between" style="font-size:14px"><span>Keycards</span><span style="font-weight:600">' + got + ' of ' + n + ' ready</span></div></div>' +
+    '<div style="margin-top:auto">' + (done ? '<button class="gold hint" data-a="keysDone" style="font-size:17px">Done · Back to front desk</button>' : '<div class="off">Scan every keycard to finish</div>') + '</div></div>';
+  var big = done ? '<button disabled style="flex:1;min-width:0;border-radius:20px;border:2px solid #86C3A0;background:#16140F;color:#9AD3B0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">' + svg(KEYIC[0], KEYIC[1], '#9AD3B0', 110, 1.6) + '<span class="serif" style="font-size:34px">All keycards ready</span></button>' :
+    '<button class="hint" data-a="scan" style="flex:1;min-width:0;border-radius:20px;border:0;background:#CFAE6B;color:#1A1608;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px">' + svg(KEYIC[0], KEYIC[1], '#1A1608', 110, 1.6).replace(/#F2EBDA/g, '#1A1608') + '<span class="serif" style="font-size:34px">Scan keycard ' + (got + 1) + ' of ' + n + '</span><span style="font-size:15px">Tap here when the card is on the reader</span></button>';
+  var right = '<div class="col" style="flex:1;min-width:0;gap:14px"><div class="cap" style="height:40px;display:flex;align-items:center;letter-spacing:.04em;font-size:14px">Check-in · Keycards</div><div class="serif" style="font-size:34px;line-height:1.1;margin-top:-6px">Please scan the keycard</div><div style="font-size:16px;color:#D9D0BC">Each guest gets one keycard. Put a blank card on the reader to make it open Room ' + f.room + '.</div><div class="row" style="flex:1;min-height:0;gap:14px;margin-top:2px">' + big + '<div class="col" style="width:300px;flex:none;gap:14px">' + cards.join('') + '</div></div></div>';
+  return body(side + right);
+}
+
+/* ---- checkout bill ---- */
+function viewOut() {
+  var st = outStay(), b = bill(st), O = UI.out, tip = tipAmt(st, O.tip), total = b.due + tip;
+  function ln(l, r, bold, top) { return '<div class="row between" style="' + (bold ? 'font-weight:600;' : '') + (top ? 'border-top:1px solid ' + (bold ? '#1A1608' : '#B9AE92') + ';' : '') + '"><span>' + l + '</span><span>' + r + '</span></div>'; }
+  var rc = '<div style="flex:1;min-height:0;overflow:auto;background:#F2EBDA;color:#1A1608;border-radius:6px;padding:12px 16px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:19px">' +
+    '<div class="row between" style="align-items:baseline;border-bottom:2px solid #1A1608;padding-bottom:6px"><div class="serif" style="font-size:18px;letter-spacing:.12em;line-height:1">GRAND MERIDIAN</div><span style="color:#5E5642">Receipt</span></div>' +
+    '<div style="letter-spacing:.12em;color:#5E5642;margin-top:6px">HOTEL · ' + TYPES[st.ti].n.toUpperCase() + '</div>' +
+    ln(st.nights + ' nights × ' + fmt0(TYPES[st.ti].rate), fmt(b.h.room)) + (b.h.pct ? ln(TIERS[st.tier][0] + ' discount · ' + b.h.pct + '% off rooms', fmt(-b.h.disc)) + ln('Room after discount', fmt(b.h.after), false, true) : '') +
+    ln('Service charge · 18%', fmt(b.h.svc)) + ln('Tax · 12%', fmt(b.h.tax)) + ln('Hotel total', fmt(b.h.total), true, true) +
+    (b.f.items.length ? '<div style="letter-spacing:.12em;color:#5E5642;margin-top:6px">ROOM SERVICE</div>' + b.f.items.map(function (i) { return ln(i.q + ' × ' + i.name + ' · ' + fmt0(i.unit), fmt(i.q * i.unit)); }).join('') + ln('Food subtotal', fmt(b.f.sub), false, true) + ln('Service charge · 18%', fmt(b.f.svc)) + ln('Tax · 8%', fmt(b.f.tax)) + ln('Food total', fmt(b.f.total), true, true) : '') +
+    (b.o ? '<div style="letter-spacing:.12em;color:#5E5642;margin-top:6px">TAXI AND TOURS</div>' + otherLines(st).map(function (l) { return ln(esc(l.name), fmt(l.unit * l.q)); }).join('') : '') +
+    ln('Paid at check-in', fmt(-b.h.total)) + '<div class="row between" style="margin-top:2px"><span>Extra for staff (optional)</span><span>' + fmt(tip) + '</span></div>' +
+    '<div class="row between" style="align-items:baseline;border-top:2px solid #1A1608;padding-top:8px;margin-top:2px"><span class="serif" style="font-size:20px">Amount due</span><span class="serif" style="font-size:28px;font-weight:600">' + fmt(total) + '</span></div></div>';
+  var side = '<div class="side" style="gap:10px">' + roomCard(st.room, title(st) + ' of ' + st.party, TIERS[st.tier][0] + ' · ' + st.nights + ' nights') + rc + '<button class="gold hint" data-a="outNext" style="flex:none">Continue to payment</button></div>';
+  var wk = O.wk;
+  function work(t) { return wk ? '<div style="font-size:14px;line-height:1.45;color:#C9BFA6;background:#110F0A;border-radius:8px;padding:8px 12px">' + t + '</div>' : ''; }
+  var hw = '' + st.nights + ' nights × ' + fmt0(TYPES[st.ti].rate) + ' = ' + fmt(b.h.room) + (b.h.pct ? '<br>− ' + b.h.pct + '% ' + TIERS[st.tier][0] + ' discount (' + fmt(b.h.disc) + ') = ' + fmt(b.h.after) : '') + '<br>+ 18% service (' + fmt(b.h.svc) + ') + 12% tax (' + fmt(b.h.tax) + ') = ' + fmt(b.h.total) + '<br>This was paid at check-in.';
+  var fw = b.f.sub ? 'Food ' + fmt(b.f.sub) + ' + 18% service (' + fmt(b.f.svc) + ') + 8% tax (' + fmt(b.f.tax) + ') = ' + fmt(b.f.total) : 'No room service orders.';
+  var tw = O.tip === 0 ? 'No extra for staff, so nothing is added.' : O.tip + '% of ' + fmt(b.folio) + ' = ' + fmt(tip);
+  var tips = TIPPCT.map(function (p) { var on = p === O.tip; return '<button data-a="tip" data-v="' + p + '" style="flex:1;height:48px;border-radius:24px;font-size:15px;background:' + (on ? '#2E2A1F' : 'transparent') + ';border:' + (on ? '1px solid #F2EBDA' : '1px solid #6B614B') + '">' + (p === 0 ? 'No tip' : p + '% · ' + fmt(tipAmt(st, p))) + '</button>'; }).join('');
+  var right = '<div class="col" style="flex:1;min-width:0;gap:14px">' + crumb([['Front desk', 'front'], ['Checkout']]) +
+    '<div class="panel col" style="padding:18px 20px;gap:8px"><div class="row between center" style="margin-top:-6px"><div class="cap">BILL FOR ROOM ' + st.room + '</div><button data-a="wk" style="height:44px;padding:0 18px;border-radius:22px;border:1px solid #F2EBDA;background:' + (wk ? '#2E2A1F' : 'transparent') + ';font-size:14px;font-weight:600">' + (wk ? 'Hide the maths' : 'How was this worked out?') + '</button></div>' +
+    '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>Hotel · ' + st.nights + ' nights</span><span>' + fmt(b.h.total) + '</span></div>' + work(hw) +
+    '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>Already paid at check-in</span><span>' + fmt(-b.h.total) + '</span></div>' +
+    '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>Room service</span><span>' + fmt(b.f.total) + '</span></div>' + work(fw) +
+    (b.o ? '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>Taxi and tours</span><span>' + fmt(b.o) + '</span></div>' : '') +
+    '<div class="row between" style="font-size:15px;color:#D9D0BC"><span>Extra for staff</span><span>' + fmt(tip) + '</span></div>' + work(tw) +
+    '<div class="row between" style="align-items:baseline;border-top:1px solid #6B614B;padding-top:10px;margin-top:2px"><span class="serif" style="font-size:24px">Total to pay</span><span class="serif" style="font-size:46px;font-weight:600;line-height:1.1">' + fmt(total) + '</span></div></div>' +
+    '<div class="cap">EXTRA FOR STAFF (OPTIONAL)</div><div class="row" style="gap:8px">' + tips + '</div>' +
+    '<div class="cap" style="margin-top:2px">ADDITIONAL GUEST NOTES OR REQUESTS</div><textarea id="notes" data-in="notes" aria-label="Additional guest notes or requests" placeholder="Type any notes or requests from the guest" style="height:96px;resize:none;border:1px solid #6B614B;border-radius:14px;padding:12px 16px;background:#16140F;color:#F2EBDA;font-size:15px;line-height:1.4;font-family:inherit;outline:none">' + esc(O.notes) + '</textarea></div>';
+  return body(side + right);
+}
+
+/* ---- room grid shared by dining and messages ---- */
+function roomGrid(label, chipW, gap) {
+  var sel = selRoom();
+  return '<div class="cap" style="margin-top:4px">' + label + '</div><div class="row" style="flex-wrap:wrap;gap:' + gap + 'px">' + inUse().map(function (n) { return '<button class="chip' + (n === sel ? ' sel' : '') + '" data-a="room" data-v="' + n + '" style="width:' + chipW + 'px;height:44px">' + n + '</button>'; }).join('') + '</div>';
+}
+function cardFor(room) {
+  var st = stayAt(room);
+  return st ? roomCard(room, st.name + (st.party > 1 && st.name.indexOf('Mr.') !== 0 ? ' party' : ''), TYPES[st.ti].n) : roomCard('', 'No guest', '');
+}
+
+/* ---- dining ---- */
+function viewDining() {
+  var room = selRoom(), cart = UI.cart, sub = 0, lines = '';
+  var cats = MENU.map(function (cat) {
+    return '<div class="col" style="gap:8px"><div class="serif" style="font-size:24px">' + cat[0] + '</div><div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">' + cat[1].map(function (it) {
+      var q = cart[it[0]] || 0, ic = FOODIC[it[0]];
+      if (q) { sub += q * it[2]; lines += '<div class="row between"><span>' + q + ' × ' + it[1] + '</span><span>' + fmt(q * it[2]) + '</span></div>'; }
+      return '<div style="height:150px;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;justify-content:space-between;background:' + (q ? '#2E2A1F' : '#16140F') + ';border:' + (q ? '2px solid #F2EBDA' : '1px solid #2E2A1F') + '"><div class="row between" style="align-items:flex-start;gap:4px"><div style="min-width:0"><div class="serif" style="font-size:19px;line-height:1.1">' + it[1] + '</div><div style="font-size:14px;color:#D9D0BC;margin-top:3px">' + fmt(it[2]) + '</div></div>' + svg(ic[0], ic[1], ic[2], 44) + '</div>' +
+        '<div class="row center between"><button class="round" data-a="qty" data-v="' + it[0] + ':-1" aria-label="One less">−</button><div style="font-size:20px;font-weight:600;width:30px;text-align:center">' + q + '</div><button class="round" data-a="qty" data-v="' + it[0] + ':1" aria-label="One more">+</button></div></div>';
+    }).join('') + '</div></div>';
+  }).join('');
+  var svc = bp(sub, SVC), tax = bp(sub, FTAX), has = sub > 0, sent = UI.sent;
+  var st = stayAt(room);
+  var send = !st ? '<div class="off" style="height:52px;border-radius:26px;font-size:16px">Pick a room in use</div>' : sent ? '<div class="off" style="height:52px;border-radius:26px;font-size:16px;color:#9AD3B0;border-color:#86C3A0">Sent · ready in ' + foodMins() + ' min</div>' : has ? '<button class="gold hint" data-a="sendFood" style="height:52px;border-radius:26px;font-size:16px">Send to kitchen</button>' : '<div class="off" style="height:52px;border-radius:26px;font-size:16px">Add items to send</div>';
+  var side = '<div class="side" style="gap:6px">' + cardFor(room) + roomGrid('ROOMS IN USE · CHARGE TO ROOM', 44, 3) +
+    '<div class="col" style="gap:6px;font-size:14px;min-height:70px;border-bottom:1px solid #2E2A1F;padding:8px 0 10px;flex:1;min-height:0;overflow:auto">' + (has ? lines : '<div style="color:#C9BFA6">Tap + on any item to start the order.</div>') + '</div>' +
+    '<div class="row between" style="font-size:14px;color:#D9D0BC"><span>Subtotal</span><span>' + fmt(sub) + '</span></div><div class="row between" style="font-size:14px;color:#D9D0BC"><span>Service charge · 18%</span><span>' + fmt(svc) + '</span></div><div class="row between" style="font-size:14px;color:#D9D0BC"><span>Tax · 8%</span><span>' + fmt(tax) + '</span></div>' +
+    '<div class="row between" style="align-items:baseline;border-top:1px solid #6B614B;padding-top:8px"><span class="serif" style="font-size:22px">Total</span><span class="serif" style="font-size:30px;font-weight:600">' + fmt(sub + svc + tax) + '</span></div>' +
+    '<div style="font-size:13px;color:#C9BFA6;margin-top:6px;margin-bottom:6px">Goes on the Room ' + room + ' bill, paid at checkout</div>' + send + '</div>';
+  var right = '<div class="col" style="flex:1;min-width:0;gap:26px">' + cats + '</div>';
+  return body(side + right);
+}
+
+/* ---- messages ---- */
+function viewPhone() {
+  var room = selRoom(), st = stayAt(room), hist = S.msgs[room] || [], ur = unreadRooms();
+  var th = threads().map(function (r) {
+    var h = S.msgs[r], last = h[h.length - 1], u = unread(r), on = r === room;
+    var wait = u ? 'Waiting ' + Math.max(1, S.clock - last.m) + ' min' : clockTxt(last.m).replace(/^(\d+:\d+) (am|pm)$/, '$1 $2');
+    return '<button data-a="room" data-v="' + r + '" style="text-align:left;background:' + (on ? '#2E2A1F' : '#110F0A') + ';border:' + (on ? '1px solid #F2EBDA' : '1px solid #2E2A1F') + ';border-radius:12px;padding:6px 12px;display:flex;flex-direction:column;gap:1px;height:52px;flex:none;width:100%"><div class="row between" style="width:100%;font-size:14px;font-weight:600"><span>Room ' + r + '</span><span style="font-weight:400;font-size:13px;color:' + (u ? '#E0917A' : '#C9BFA6') + '">' + wait + '</span></div><div class="row between center" style="gap:8px;width:100%"><span style="font-size:13px;color:#D9D0BC;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (last.f === 'h' ? 'You: ' : '') + esc(last.t) + '</span><span style="flex:none;width:10px;height:10px;border-radius:5px;background:' + (u ? '#E0917A' : 'transparent') + '"></span></div></button>';
+  }).join('');
+  var depts = ['Kitchen', 'Security', 'Housekeeping', 'Taxi', 'Helicopter'].map(function (d) { return '<button data-a="dept" data-v="' + d + '" style="height:60px;border-radius:10px;border:1px solid #6B614B;background:#1D1A13;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0">' + svg(DEPTIC[d][0], DEPTIC[d][1], '#C9BFA6', 30, 2.2) + d + '</button>'; }).join('');
+  var side = '<div class="side" style="gap:6px">' + cardFor(room) + roomGrid('ROOMS IN USE · MESSAGE OR CALL', 44, 3) +
+    '<div class="row between" style="align-items:baseline;margin-top:8px"><div class="cap">MESSAGES</div><div style="font-size:13px;color:#D9D0BC">' + ur.length + ' unread</div></div>' +
+    '<div class="scroll col" style="gap:6px;min-height:60px;flex:1 1 auto">' + th + '</div>' +
+    '<div class="col" style="margin-top:auto;gap:6px"><div class="cap">CALL A DEPARTMENT</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' + depts + '</div></div></div>';
+  var msgs = hist.length ? hist.map(function (m) { var h = m.f === 'h'; return '<div style="flex:none;align-self:' + (h ? 'flex-end' : 'flex-start') + ';max-width:72%;background:' + (h ? '#F2EBDA' : '#1D1A13') + ';color:' + (h ? '#1A1608' : '#F2EBDA') + ';border:' + (h ? '1px solid #F2EBDA' : '1px solid #3A3426') + ';border-radius:14px;padding:9px 14px"><div style="font-size:15px;line-height:21px">' + esc(m.t) + '</div><div style="font-size:13px;color:' + (h ? '#5E5642' : '#C9BFA6') + ';margin-top:2px">' + (h ? 'You' : 'Guest') + ' · ' + clockTxt(m.m) + '</div></div>'; }).join('') : '<div style="color:#C9BFA6;font-size:14px;text-align:center">No messages with this room yet. Type one below or pick a quick reply.</div>';
+  var call = UI.call ? '<div class="row between center" style="background:#1D1A13;border:1px solid #F2EBDA;border-radius:12px;padding:0 16px;height:64px;flex:none"><div style="min-width:0"><div class="cap">ON THE LINE · ' + esc(UI.call.name) + '</div><div style="font-size:15px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(UI.call.line) + '</div></div><button data-a="endCall" style="height:44px;padding:0 20px;border-radius:22px;border:1px solid #E0917A;background:transparent;color:#E0917A;font-size:14px;font-weight:600">End call</button></div>' : '';
+  var has = UI.draft.trim() !== '';
+  var quick = QUICK.map(function (q) { var on = q === UI.draft; return '<button data-a="quick" data-v="' + esc(q) + '" style="height:44px;padding:0 16px;border-radius:22px;font-size:14px;color:' + (on ? '#F2EBDA' : '#D9D0BC') + ';background:' + (on ? '#2E2A1F' : 'transparent') + ';border:' + (on ? '1px solid #F2EBDA' : '1px solid #6B614B') + '">' + q + '</button>'; }).join('');
+  var right = '<div class="col" style="flex:1;min-width:0;gap:10px"><div class="panel row between center" style="padding:10px 16px"><div><div class="serif" style="font-size:26px;line-height:1.1">' + (st ? esc(title(st)) + ' · ' + TYPES[st.ti].n : 'No guest in this room') + '</div><div style="font-size:13px;color:#D9D0BC;margin-top:3px">Conversation with Room ' + room + '</div></div><button data-a="callRoom" style="height:48px;padding:0 24px;border-radius:24px;border:1px solid #F2EBDA;background:transparent;font-size:15px;font-weight:600">Call Room ' + room + '</button></div>' + call +
+    '<div id="chat" class="panel scroll col" style="flex:1;min-height:0;padding:14px 16px;gap:8px"><div style="margin-top:auto;flex:none"></div>' + msgs + '</div>' +
+    '<div class="row" style="flex-wrap:wrap;gap:8px">' + quick + '</div>' +
+    '<div class="row center" style="gap:10px"><input id="draft" data-in="draft" type="text" aria-label="Type a message" placeholder="Type a message, or tap a quick reply" value="' + esc(UI.draft) + '" autocomplete="off" style="flex:1;min-width:0;height:52px;border:1px solid #6B614B;border-radius:26px;padding:0 20px;background:#16140F;color:#F2EBDA;font-size:15px;font-family:inherit;outline:none"><button data-a="send" class="' + (has ? 'hint' : '') + '" style="height:52px;padding:0 28px;border-radius:26px;font-size:16px;font-weight:600;border:' + (has ? '0' : '1px solid #3A3426') + ';background:' + (has ? '#CFAE6B' : 'transparent') + ';color:' + (has ? '#1A1608' : '#A89F8A') + '">Send</button></div></div>';
+  return body(side + right);
+}
+
+/* ---- revenue ---- */
+function viewRevenue() {
+  var t = S.today, rev = revenue(), w = wages(), oc = otherCosts(), pr = rev - w - oc, c = counts();
+  var yest = S.hist[S.hist.length - 1];          // hist = [total, rooms] in tenths of $1,000
+  var diff = rev - yest[0] * 10000;
+  var sold = Math.max(1, t.sold);
+  var kp = [
+    ['REVENUE TODAY', fmt0(rev), (diff >= 0 ? '+' : '−') + fmt0(Math.abs(diff)) + ' vs yesterday', null],
+    ['ROOM REVENUE', fmt0(t.rooms), c.o + ' of 34 rooms in use', 'occ'],
+    ['DINING + OTHER', fmt0(t.dining + t.spa + t.taxi), 'dining, spa, taxi', null],
+    ['AVG ROOM PRICE', fmt0(Math.round(t.rooms / sold)), 'per room sold', 'price'],
+    ['EARNED PER ROOM', fmt0(Math.round(t.rooms / TOTAL_ROOMS)), 'all 34 rooms count', 'earned'],
+    ['PROFIT', fmt0(pr), Math.round(pr / Math.max(1, rev) * 100) + '% of revenue', 'profit']
+  ].map(function (k) {
+    return '<div class="panel" style="min-width:0;border-radius:12px;padding:10px 14px"><div class="row between center"><div class="cap">' + k[0] + '</div>' + (k[3] ? '<button data-a="help" data-v="' + k[3] + '" aria-label="What does this mean?" style="flex:none;width:44px;height:44px;margin:-14px -10px -14px 0;background:transparent;border:0;padding:0;display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;border-radius:12px;border:1px solid #C9BFA6;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">?</span></button>' : '') + '</div><div class="serif" style="font-size:30px;line-height:1.1;margin-top:2px;' + (k[0] === 'PROFIT' && pr < 0 ? 'color:#E0917A' : '') + '">' + k[1] + '</div><div style="font-size:13px;color:#D9D0BC">' + k[2] + '</div></div>';
+  }).join('');
+  var costs = [['Staff wages', w], ['Food and supplies', OTHER_COSTS.food + t.foodAdd], ['Laundry and linen', OTHER_COSTS.linen], ['Utilities and upkeep', OTHER_COSTS.util]].map(function (x) {
+    return '<div><div class="row between" style="font-size:13px"><span>' + x[0] + '</span><span style="color:#D9D0BC">' + fmt0(x[1]) + '</span></div><div style="height:8px;border-radius:4px;background:#2E2A1F;margin-top:4px"><div style="height:8px;border-radius:4px;background:#D9D0BC;width:' + Math.min(100, Math.round(x[1] / 14000)) + '%"></div></div></div>';
+  }).join('');
+  var staff = Object.keys(DEPT).map(function (k) {
+    var d = S.staff[k] - DEPT[k][2];
+    var txt = d < 0 ? 'Short by ' + (-d) + ' · ' + SLOW[k] : d > 0 ? 'Extra ' + d + ' · costs ' + fmt0(d * DEPT[k][1] * 100) : 'Fully staffed' + (k === 'kt' ? ' · food ready in 12 min' : '');
+    return '<div class="row center between" style="flex:1;min-height:50px;max-height:60px;border-top:1px solid #2E2A1F;margin-top:6px"><div style="flex:1;min-width:0;padding-right:8px"><div style="font-size:14px">' + DEPT[k][0] + ' · $' + DEPT[k][1].toLocaleString('en-US') + '</div><div style="font-size:13px;line-height:15px;color:' + (d < 0 ? '#E0917A' : '#C9BFA6') + '">' + txt + '</div></div><div class="row center" style="gap:6px"><button class="round" data-a="staff" data-v="' + k + ':-1" aria-label="Remove one" style="width:44px;height:44px;border-radius:22px;font-size:22px">−</button><div style="width:22px;text-align:center;font-weight:600">' + S.staff[k] + '</div><button class="round" data-a="staff" data-v="' + k + ':1" aria-label="Add one" style="width:44px;height:44px;border-radius:22px;font-size:22px">+</button></div></div>';
+  }).join('');
+  var side = '<div class="side" style="gap:12px"><div class="dark col" style="padding:14px 16px;gap:9px"><div class="row between" style="align-items:baseline"><div class="serif" style="font-size:22px">Costs today</div><div style="font-size:13px;color:#C9BFA6">wages follow staff</div></div>' + costs +
+    '<div class="row between" style="align-items:baseline;border-top:1px solid #6B614B;padding-top:6px"><span class="serif" style="font-size:22px">Profit today</span><span class="serif" style="font-size:26px;font-weight:600">' + fmt0(pr) + ' <span style="font-size:13px;font-weight:400;color:#D9D0BC">' + Math.round(pr / Math.max(1, rev) * 100) + '%</span></span></div></div>' +
+    '<div class="dark col" style="padding:12px 16px 6px;flex:1;min-height:0"><div class="row between" style="align-items:baseline"><div class="serif" style="font-size:22px">Staff on shift</div><div style="font-size:13px;color:#C9BFA6">per person per day</div></div>' + staff + '</div>' +
+    '<button data-a="askReset" style="flex:none;height:46px;border-radius:23px;background:transparent;font-size:15px;font-weight:600;color:' + (UI.rsDone ? '#9AD3B0' : '#D9D0BC') + ';border:' + (UI.rsDone ? '1px solid #86C3A0' : '1px solid #6B614B') + '">' + (UI.rsDone ? 'Game reset ✓' : 'Reset game') + '</button></div>';
+  var days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var bars = S.hist.map(function (h, i) { return { r: h[1] * 100, t: h[0] * 100, d: days[(i + 6) % 7] }; });
+  bars.push({ r: t.rooms / 100, t: rev / 100, d: 'Today' });
+  var mx = 1; bars.forEach(function (b) { if (b.t > mx) mx = b.t; });
+  var barsH = bars.map(function (b) {
+    var tot = Math.round(b.t / mx * 270), rm = Math.round(b.r / mx * 270);
+    return '<div class="col center" style="flex:1;justify-content:flex-end;gap:3px;height:100%"><div style="font-size:13px;color:#D9D0BC">' + (b.t / 1000).toFixed(1) + '</div><div style="width:100%;display:flex;flex-direction:column;border-radius:4px 4px 0 0;overflow:hidden"><div style="height:' + Math.max(0, tot - rm) + 'px;background:#6B614B"></div><div style="height:' + rm + 'px;background:#D9D0BC"></div></div><div style="font-size:13px;color:#C9BFA6">' + b.d + '</div></div>';
+  }).join('');
+  var right = '<div class="col" style="flex:1;min-width:0;gap:14px"><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">' + kp + '</div>' +
+    '<div class="panel col" style="padding:14px 18px;flex:1;min-height:0"><div class="row between" style="align-items:baseline"><div class="serif" style="font-size:22px">Revenue · last 7 days</div><div style="font-size:13px;color:#C9BFA6">thousands of $</div></div><div class="row" style="align-items:flex-end;gap:18px;flex:1;min-height:0;margin-top:6px">' + barsH + '</div>' +
+    '<div class="row" style="gap:16px;font-size:13px;color:#D9D0BC;margin-top:6px"><span class="row center" style="gap:6px"><span style="width:12px;height:12px;background:#D9D0BC;border-radius:2px"></span>Rooms</span><span class="row center" style="gap:6px"><span style="width:12px;height:12px;background:#6B614B;border-radius:2px"></span>Dining and other</span></div></div></div>';
+  return body(side + right);
+}
+function helpContent(k) {
+  var t = S.today, c = counts(), rev = revenue(), w = wages(), oc = otherCosts(), pr = rev - w - oc, sold = Math.max(1, t.sold);
+  var d = {
+    occ: ['Occupancy: how full is the hotel?', 'Occupancy is the share of your rooms that have guests in them. More guests means more room money.', c.o + ' rooms with guests ÷ 34 rooms = ' + Math.round(c.o / TOTAL_ROOMS * 100) + '%'],
+    price: ['Average price per room', 'Add up what the rooms earned, then divide by the rooms that were sold. It tells you what a typical room brings in. Hotels call it ADR.', fmt0(t.rooms) + ' ÷ ' + sold + ' rooms sold = ' + fmt0(Math.round(t.rooms / sold))],
+    earned: ['Earned per room we own', 'The same room money, but shared across ALL 34 rooms, even the empty ones. Empty rooms pull it down, so filling rooms pushes it up. Hotels call it RevPAR.', fmt0(t.rooms) + ' ÷ 34 rooms = ' + fmt0(Math.round(t.rooms / TOTAL_ROOMS))],
+    profit: ['Profit and margin', 'Profit is what is left after paying for everything. The margin shows how many cents of every $1 you keep.', fmt0(rev) + ' earned − ' + fmt0(w) + ' wages − ' + fmt0(oc) + ' other costs = ' + fmt0(pr) + ' (' + Math.round(pr / Math.max(1, rev) * 100) + '¢ of every $1)']
+  };
+  return d[k];
+}
+function modalHTML() {
+  var m = UI.modal; if (!m) return '';
+  if (m.type === 'help') {
+    var h = helpContent(m.k);
+    return '<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="In plain words"><div class="cap" style="letter-spacing:.14em">IN PLAIN WORDS</div><div class="serif" style="font-size:36px;line-height:1.1">' + h[0] + '</div><div style="font-size:17px;color:#D9D0BC;line-height:1.5">' + h[1] + '</div><div class="dark" style="padding:14px 18px"><div class="cap">YOUR HOTEL TODAY</div><div class="serif" style="font-size:28px;line-height:1.25;margin-top:4px">' + h[2] + '</div></div><button data-a="closeModal" style="height:56px;border-radius:28px;border:1px solid #F2EBDA;background:transparent;font-size:17px;font-weight:600;margin-top:4px">Got it</button></div></div>';
+  }
+  if (m.type === 'reset') return '<div class="overlay"><div class="dialog" role="alertdialog" aria-modal="true" aria-label="Reset the whole game" style="border-color:#6B614B"><div class="serif" style="font-size:36px;line-height:1.1">Reset the whole game?</div><div style="font-size:16px;color:#D9D0BC;line-height:1.5">This starts a brand-new hotel. Everything goes back to how it was on the very first day:</div><div class="col" style="gap:8px;font-size:16px"><div>• Every guest, stay and room status (all rooms empty and ready)</div><div>• Revenue, costs, profit and the 7-day chart</div><div>• Messages, room service orders and loyalty points</div><div>• Your staff team</div></div><div style="font-size:15px;color:#E0917A;font-weight:600">You cannot undo this.</div><div class="row" style="gap:12px;margin-top:6px"><button data-a="closeModal" style="flex:1;height:56px;border-radius:28px;border:1px solid #F2EBDA;background:transparent;font-size:17px;font-weight:600">Keep my hotel</button><button data-a="doReset" style="flex:1;height:56px;border-radius:28px;border:0;background:#E0917A;color:#1A0F0B;font-size:17px;font-weight:600">Yes, reset everything</button></div></div></div>';
+  return '';
+}
+
+/* ================= render ================= */
+var VIEWS = { front: viewFront, checkin: viewCheckIn, methodIn: function () { return viewPay('in'); }, keys: viewKeys, pay: viewOut, method: function () { return viewPay('out'); }, dining: viewDining, phone: viewPhone, revenue: viewRevenue };
+function render() {
+  var st = $('stage'), ae = document.activeElement, fid = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae.id : null, caret = fid ? ae.selectionStart : 0;
+  var chatTop = null;
+  st.innerHTML = header() + VIEWS[UI.screen]() + modalHTML() + (UI.toast ? '<div id="toast" role="status">' + esc(UI.toast) + '</div>' : '');
+  if (fid) { var el = $(fid); if (el) { el.focus(); try { el.setSelectionRange(caret, caret); } catch (e) {} } }
+  var chat = $('chat'); if (chat) chat.scrollTop = chat.scrollHeight;
+  document.title = 'Grand Meridian';
+}
+function fit() {
+  var s = Math.min(window.innerWidth / 1180, window.innerHeight / 820);
+  var st = $('stage'); st.style.transform = 'translate(' + (-590 * s) + 'px,' + (-410 * s) + 'px) scale(' + s + ')';
+}
+
+/* ================= actions ================= */
+function go(screen) { UI.screen = screen; render(); }
+function resetPay() { UI.pay = { method: null, recv: null, pickc: null, shown: false, paid: false, copied: false, code: '' }; }
+function startOut(room) {
+  var st = stayAt(room); if (!st) return;
+  UI.out = { stayId: st.id, tip: 0, notes: '', wk: false, closed: null };
+  UI.screen = 'pay'; render();
+}
+function setSel(room) { S.selRoom = room; save(); }
+function addMsg(room, f, t) { if (!S.msgs[room]) S.msgs[room] = []; S.msgs[room].push({ f: f, t: t, m: Math.floor(S.clock) }); if (f === 'g') delete S.read[room]; else S.read[room] = true; }
+function copyText(txt, done) {
+  function fb() { var ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-999px;top:0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} document.body.removeChild(ta); done(); }
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+}
+var ACT = {
+  go: function (v) { go(v); },
+  tab: function (v) { UI.modal = null; go(v); },
+  mute: function () { S.mute = !S.mute; save(); render(); },
+  chip: function (v) {
+    var r = S.rooms[v];
+    if (r.s === 'd') { r.s = 'g'; r.doneAt = Math.floor(S.clock) + cleanMins(); save(); snd('tap'); toast('Housekeeping is cleaning Room ' + v + '. Ready at ' + clockTxt(r.doneAt)); }
+    else if (r.s === 'g') toast('Room ' + v + ' will be ready at ' + clockTxt(r.doneAt));
+    else if (r.s === 'o') { setSel(v); toast('Room ' + v + ' has a guest. Use the buttons on the left.'); }
+    else toast('Room ' + v + ' is ready for guests');
+    render();
+  },
+  newGuest: function () { UI.ci = { name: '', party: 2, tier: 0, ti: 1, room: null, reqs: {}, rn: 0 }; resetPay(); UI.kc = 0; go('checkin'); },
+  toDining: function (v) { setSel(v); UI.cart = {}; UI.sent = false; go('dining'); },
+  toPhone: function (v) { setSel(v); S.read[v] = true; save(); go('phone'); },
+  toOut: function (v) { startOut(v); },
+  key: function (v) { var n = UI.ci.name, p = n.slice(-1); var up = n === '' || p === ' ' || p === '-' || p === "'"; UI.ci.name = (n + (up ? v.toUpperCase() : v.toLowerCase())).slice(0, 24); snd('tap'); render(); },
+  del: function () { UI.ci.name = UI.ci.name.slice(0, -1); snd('tap'); render(); },
+  clear: function () { UI.ci.name = ''; snd('tap'); render(); },
+  rname: function () { UI.ci.name = NAMES[UI.ci.rn % NAMES.length]; UI.ci.rn++; snd('tap'); render(); },
+  party: function (v) { UI.ci.party = Math.max(1, Math.min(12, UI.ci.party + +v)); snd('tap'); render(); },
+  ciTier: function (v) { UI.ci.tier = +v; snd('tap'); render(); },
+  ciReq: function (v) { UI.ci.reqs[v] = !UI.ci.reqs[v]; snd('tap'); render(); },
+  ciType: function (v) { if (readyRooms(+v).length) { UI.ci.ti = +v; UI.ci.room = null; snd('tap'); render(); } },
+  ciRoom: function (v) { UI.ci.room = v; snd('tap'); render(); },
+  ciNext: function () { resetPay(); go('methodIn'); },
+  method: function (v) { if (!UI.pay.paid) { UI.pay.method = v; snd('tap'); render(); } },
+  recv: function (v) { if (!UI.pay.paid) { UI.pay.recv = +v; UI.pay.pickc = null; UI.pay.shown = false; snd('tap'); render(); } },
+  chg: function (v) { if (!UI.pay.paid) { UI.pay.pickc = +v; var ok = +v === UI.pay.recv - payInfo(UI.screen === 'methodIn' ? 'in' : 'out').total; snd(ok ? 'ok' : 'soft'); render(); } },
+  showAns: function () { if (!UI.pay.paid) { UI.pay.shown = true; render(); } },
+  copy: function () { if (!UI.pay.paid) return; var code = payInfo(UI.screen === 'methodIn' ? 'in' : 'out').code; copyText(code, function () { UI.pay.copied = true; snd('ok'); render(); }); },
+  confirmPay: function () { if (UI.screen === 'methodIn') confirmIn(); else confirmOut(); },
+  toKeys: function () { UI.kc = 0; go('keys'); },
+  scan: function () { UI.kc++; snd(UI.kc >= (UI.ci.party >= 2 ? 2 : 1) ? 'bell' : 'ok'); render(); },
+  keysDone: function () { var room = UI.ci.room; UI.ci = null; setSel(room); toast('Room ' + room + ' is ready for the guests', 'ready'); go('front'); },
+  tip: function (v) { UI.out.tip = +v; snd('tap'); render(); },
+  wk: function () { UI.out.wk = !UI.out.wk; render(); },
+  outNext: function () { resetPay(); UI.pay.code = outStay().code; go('method'); },
+  finishOut: function () { toast('Room ' + UI.out.closed.room + ' is now Dirty. Tap it to send housekeeping.'); UI.out = null; go('front'); },
+  room: function (v) { setSel(v); if (UI.screen === 'dining') { UI.cart = {}; UI.sent = false; } UI.draft = ''; if (UI.screen === 'phone') { S.read[v] = true; save(); } snd('tap'); render(); },
+  qty: function (v) {
+    var p = v.split(':'), id = p[0], d = +p[1];
+    if (UI.sent) { UI.cart = {}; UI.sent = false; }
+    var q = Math.max(0, Math.min(20, (UI.cart[id] || 0) + d)); if (q) UI.cart[id] = q; else delete UI.cart[id];
+    snd('tap'); render();
+  },
+  sendFood: function () {
+    var room = selRoom(), st = stayAt(room); if (!st) return;
+    var sub = 0;
+    MENU.forEach(function (c) { c[1].forEach(function (it) {
+      var q = UI.cart[it[0]]; if (!q) return; sub += q * it[2];
+      var ex = null; st.lines.forEach(function (l) { if (l.k === 'food' && l.id === it[0]) ex = l; });
+      if (ex) ex.q += q; else st.lines.push({ k: 'food', id: it[0], name: it[1], q: q, unit: it[2] });
+    }); });
+    S.today.dining += sub; S.today.foodAdd += bp(sub, 3500);
+    S.orders.push({ room: room, readyAt: Math.floor(S.clock) + foodMins() });
+    UI.sent = true; save(); snd('bell'); render();
+  },
+  quick: function (v) { UI.draft = v; snd('tap'); render(); },
+  send: function () { sendMsg(); },
+  callRoom: function () { UI.call = { name: 'Room ' + selRoom(), line: 'Guest: "Hello? Yes, thank you for calling."' }; snd('tap'); render(); },
+  endCall: function () { UI.call = null; render(); },
+  dept: function (v) {
+    var room = selRoom(), st = stayAt(room), line;
+    if (v === 'Kitchen') line = 'Chef: "Kitchen here. What can we make for you?"';
+    else if (v === 'Security') line = 'Security: "All quiet. Every floor has been checked."';
+    else if (v === 'Housekeeping') line = 'Housekeeping: "On our way with fresh towels."';
+    else if (v === 'Taxi' || v === 'Helicopter') {
+      var cents = v === 'Taxi' ? 6000 : 150000;
+      if (st) { st.lines.push({ k: 'other', name: v === 'Taxi' ? 'Taxi ride' : 'Helicopter flight', q: 1, unit: cents }); S.today.taxi += cents; save(); }
+      line = v === 'Taxi' ? 'Taxi: "A car is ready in 10 min. $60 goes on Room ' + room + '\'s bill."' : 'Pilot: "Pad is clear. $1,500 goes on Room ' + room + '\'s bill."';
+    }
+    UI.call = { name: v, line: line }; snd('tap'); render();
+  },
+  staff: function (v) { var p = v.split(':'); S.staff[p[0]] = Math.max(0, Math.min(10, S.staff[p[0]] + +p[1])); save(); snd('tap'); render(); },
+  help: function (v) { UI.modal = { type: 'help', k: v }; render(); },
+  askReset: function () { UI.modal = { type: 'reset' }; render(); },
+  closeModal: function () { UI.modal = null; render(); },
+  doReset: function () { var mute = S.mute; S = seed(); S.mute = mute; UI = freshUI(); UI.screen = 'revenue'; UI.rsDone = 1; save(); setTimeout(function () { UI.rsDone = 0; if (UI.screen === 'revenue') render(); }, 4000); render(); }
+};
+function sendMsg() {
+  var room = selRoom(), txt = UI.draft.trim(); if (!txt || !stayAt(room)) return;
+  addMsg(room, 'h', txt); UI.draft = ''; save(); snd('tap'); render();
+  var answer = ANSWER[txt] || 'Thank you!';
+  setTimeout(function () { if (stayAt(room)) { addMsg(room, 'g', answer); S.read[room] = UI.screen === 'phone' && selRoom() === room; if (S.read[room]) { /* viewing it */ } else delete S.read[room]; save(); snd('msg'); render(); } }, 1400);
+}
+function confirmIn() {
+  var f = UI.ci, P = UI.pay; if (P.paid) return;
+  var h = hotelBill(f.ti, 3, f.tier), id = S.nextId++;
+  var code = newCode(S);
+  var reqs = Object.keys(f.reqs).filter(function (k) { return f.reqs[k]; });
+  S.stays[id] = { id: id, name: f.name, party: f.party, room: f.room, ti: f.ti, tier: f.tier, nights: 3, lines: [], code: code, ci: S.nextCi++, reqs: reqs };
+  S.rooms[f.room].s = 'o'; S.rooms[f.room].stay = id;
+  S.today.rooms += h.after; S.today.sold++;
+  S.msgs[f.room] = []; delete S.read[f.room];
+  addMsg(f.room, 'h', 'Welcome to Grand Meridian, ' + f.name + '. Is there anything you need?'); S.read[f.room] = true;
+  if (reqs.indexOf('Champagne') >= 0) { addMsg(f.room, 'g', 'Could we have a bottle of champagne please?'); delete S.read[f.room]; }
+  P.paid = true; P.code = code; snd('cash'); save(); render();
+}
+function confirmOut() {
+  var P = UI.pay, O = UI.out; if (P.paid) return;
+  var st = outStay(), b = bill(st), tip = tipAmt(st, O.tip);
+  O.closed = JSON.parse(JSON.stringify(st));
+  S.tips += tip;
+  delete S.stays[st.id]; var r = S.rooms[st.room]; r.s = 'd'; r.stay = null; r.doneAt = 0;
+  delete S.msgs[st.room]; delete S.read[st.room];
+  S.orders = S.orders.filter(function (o) { return o.room !== st.room; });
+  P.paid = true; snd('cash'); save(); render();
+}
+
+/* ================= clock ================= */
+function tick() {
+  if (document.hidden || UI.modal) return;
+  if (S.clock >= DAY_END) { if (!S.ended) { S.ended = true; toast('The hotel day is over. Everything is saved. Tap Reset game on Revenue for a new hotel.', 'bell'); render(); save(); } return; }
+  S.sub++;
+  if (S.sub < MIN_REAL_SECS) return;
+  S.sub = 0; S.clock++;
+  var changed = false, now = Math.floor(S.clock);
+  Object.keys(S.rooms).forEach(function (no) { var r = S.rooms[no]; if (r.s === 'g' && now >= r.doneAt) { r.s = 'c'; changed = true; toast('Room ' + no + ' is clean and ready', 'ready'); } });
+  S.orders = S.orders.filter(function (o) { if (now >= o.readyAt) { if (stayAt(o.room)) { toast('Room ' + o.room + ': the food has been delivered', 'bell'); changed = true; } return false; } return true; });
+  var gap = short('fd') ? 20 : 40;
+  if (now % gap === 0) {
+    var cand = inUse().filter(function (r) { return !unread(r) && r !== UI.ci_room; });
+    if (cand.length) { var r = cand[rnd(cand.length)]; addMsg(r, 'g', REQUESTS[rnd(REQUESTS.length)]); changed = true; if (UI.screen !== 'phone') toast('New message from Room ' + r, 'msg'); else snd('msg'); }
+  }
+  save();
+  var c = $('clk'); if (c) c.textContent = clockTxt(S.clock);
+  var hr = $('hrev'); if (hr) hr.textContent = fmt0(revenue());
+  var ho = $('hocc'); if (ho) ho.textContent = Math.round(counts().o / TOTAL_ROOMS * 100) + '%';
+  if (changed || UI.screen === 'phone' || UI.screen === 'front') { var ae = document.activeElement; if (!(ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) || changed) render(); }
+}
+
+/* ================= boot ================= */
+S = load(); UI = freshUI();
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('[data-a]'); if (!t || t.disabled) return;
+  audio();
+  var fn = ACT[t.getAttribute('data-a')]; if (fn) fn(t.getAttribute('data-v'));
+});
+document.addEventListener('input', function (e) {
+  var k = e.target.getAttribute && e.target.getAttribute('data-in'); if (!k) return;
+  if (k === 'draft') { var had = UI.draft.trim() !== ''; UI.draft = e.target.value; if (had !== (UI.draft.trim() !== '')) render(); }
+  else if (k === 'notes') UI.out.notes = e.target.value;
+});
+document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.id === 'draft') { e.preventDefault(); sendMsg(); } });
+document.addEventListener('visibilitychange', function () { if (!document.hidden) { render(); } });
+window.addEventListener('resize', fit); window.addEventListener('orientationchange', fit);
+window.addEventListener('pagehide', save);
+fit(); render();
+setInterval(tick, 1000);
+if ('serviceWorker' in navigator) { window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); }); }
+window.__gm = { get S() { return S; }, get UI() { return UI; }, ACT: ACT, render: render };
+})();
+</script>
+</body>
+</html>
