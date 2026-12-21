@@ -231,7 +231,7 @@ function header() {
   return '<div class="row center between" style="gap:12px;height:76px;padding:0 24px;white-space:nowrap;border-bottom:1px solid #E2D8BC;flex:none">' +
     '<div><div class="serif" style="font-size:23px;letter-spacing:.18em;line-height:1">GRAND MERIDIAN</div><div style="font-size:14px;letter-spacing:.14em;color:#5E5642;margin-top:6px">GENERAL MANAGER · OLLIE</div></div>' +
     '<div class="row" style="gap:2px">' + tab('front', 'Front desk') + tab('dining', 'Room service') + tab('phone', 'Messages') + tab('revenue', 'Revenue') + '</div>' +
-    '<div class="row center" style="gap:12px">' + hstat('<span id="clk">' + clockTxt(nowMin()) + '</span>', 'Hotel time') + hstat('<span id="hrev">' + fmt0(revenue()) + '</span>', 'Revenue today') + hstat('<span id="hocc">' + Math.round(counts().o / TOTAL_ROOMS * 100) + '%</span>', 'Occupancy') +
+    '<div class="row center" style="gap:12px">' + hstat('<span id="clk">' + clockTxt(nowMin()) + '</span>', 'Hotel time') +
     '<button data-a="mute" style="height:44px;padding:0 12px;border-radius:22px;border:1px solid #B3A685;background:transparent;color:#4A4332;font-size:14px;font-weight:600">' + (S.mute ? 'Sound off' : 'Sound on') + '</button></div></div>';
 }
 function hstat(v, l) { return '<div style="text-align:right"><div class="serif" style="font-size:26px;line-height:1">' + v + '</div><div style="font-size:14px;color:#5E5642;margin-top:3px">' + l + '</div></div>'; }
