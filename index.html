@@ -63,9 +63,9 @@ input,textarea{-webkit-user-select:text;user-select:text}
 'use strict';
 
 /* ================= constants ================= */
-var KEY = 'gm.v1', SCHEMA = 3, TOTAL_ROOMS = 30;
+var KEY = 'gm.v1', SCHEMA = 4, TOTAL_ROOMS = 32;
 var TYPES = [
-  { n: 'Fulton Residence', fl: 70, rate: 48000, init: 'oocodooccooodc' },
+  { n: 'Fulton Residence', fl: 70, rate: 48000, init: 'oocodooccooodcoo' },
   { n: 'Lorenzo Residence', fl: 113, rate: 82000, init: 'oocoodoo' },
   { n: 'Lorenzo Penthouses', fl: 132, rate: 165000, init: 'ocoo' },
   { n: 'Park Monroe Collection', fl: 157, rate: 320000, init: 'oc' },
@@ -488,10 +488,10 @@ function viewRevenue() {
   var t = S.today, rev = revenue(), w = wages(), fc = foodCost(), pr = rev - w - fc, c = counts(), sold = t.sold;
   var kp = [
     ['REVENUE TODAY', fmt0(rev), 'since the last reset', null],
-    ['ROOM REVENUE', fmt0(t.rooms), c.o + ' of 30 rooms in use', 'occ'],
+    ['ROOM REVENUE', fmt0(t.rooms), c.o + ' of 32 rooms in use', 'occ'],
     ['DINING + OTHER', fmt0(t.dining + t.taxi), 'room service, taxi, helicopter', null],
     ['AVG ROOM PRICE', sold ? fmt0(Math.round(t.rooms / sold)) : '$0', 'per room sold', 'price'],
-    ['EARNED PER ROOM', fmt0(Math.round(t.rooms / TOTAL_ROOMS)), 'all 30 rooms count', 'earned'],
+    ['EARNED PER ROOM', fmt0(Math.round(t.rooms / TOTAL_ROOMS)), 'all 32 rooms count', 'earned'],
     ['PROFIT', fmt0(pr), rev > 0 ? Math.round(pr / rev * 100) + '% of revenue' : 'no sales yet', 'profit']
   ].map(function (k) {
     return '<div class="panel" style="min-width:0;border-radius:12px;padding:10px 14px"><div class="row between center"><div class="cap">' + k[0] + '</div>' + (k[3] ? '<button data-a="help" data-v="' + k[3] + '" aria-label="What does this mean?" style="flex:none;width:44px;height:44px;margin:-14px -10px -14px 0;background:transparent;border:0;padding:0;display:flex;align-items:center;justify-content:center"><span style="width:24px;height:24px;border-radius:12px;border:1px solid #5E5642;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">?</span></button>' : '') + '</div><div class="serif" style="font-size:30px;line-height:1.1;margin-top:2px;' + (k[0] === 'PROFIT' && pr < 0 ? 'color:#B5452C' : '') + '">' + k[1] + '</div><div style="font-size:14px;color:#4A4332">' + k[2] + '</div></div>';
@@ -521,9 +521,9 @@ function viewRevenue() {
 function helpContent(k) {
   var t = S.today, c = counts(), rev = revenue(), w = wages(), fc = foodCost(), pr = rev - w - fc, sold = t.sold;
   var d = {
-    occ: ['Occupancy: how full is the hotel?', 'Occupancy is the share of your rooms that have guests in them. More guests means more room money.', c.o + ' rooms with guests ÷ 30 rooms = ' + Math.round(c.o / TOTAL_ROOMS * 100) + '%'],
+    occ: ['Occupancy: how full is the hotel?', 'Occupancy is the share of your rooms that have guests in them. More guests means more room money.', c.o + ' rooms with guests ÷ 32 rooms = ' + Math.round(c.o / TOTAL_ROOMS * 100) + '%'],
     price: ['Average price per room', 'Add up what the rooms earned, then divide by the rooms that were sold. It tells you what a typical room brings in. Hotels call it ADR.', sold ? fmt0(t.rooms) + ' ÷ ' + sold + ' rooms sold = ' + fmt0(Math.round(t.rooms / sold)) : 'Check in a guest to see this one'],
-    earned: ['Earned per room we own', 'The same room money, but shared across ALL 30 rooms, even the empty ones. Empty rooms pull it down, so filling rooms pushes it up. Hotels call it RevPAR.', fmt0(t.rooms) + ' ÷ 30 rooms = ' + fmt0(Math.round(t.rooms / TOTAL_ROOMS))],
+    earned: ['Earned per room we own', 'The same room money, but shared across ALL 32 rooms, even the empty ones. Empty rooms pull it down, so filling rooms pushes it up. Hotels call it RevPAR.', fmt0(t.rooms) + ' ÷ 32 rooms = ' + fmt0(Math.round(t.rooms / TOTAL_ROOMS))],
     profit: ['Profit and margin', 'Profit is what is left after paying for everything. The margin shows how many cents of every $1 you keep.', fmt0(rev) + ' earned − ' + fmt0(w) + ' wages − ' + fmt0(fc) + ' food and supplies = ' + fmt0(pr) + (rev > 0 ? ' (' + Math.round(pr / rev * 100) + '¢ of every $1)' : '')]
   };
   return d[k];
@@ -534,7 +534,7 @@ function modalHTML() {
     var h = helpContent(m.k);
     return '<div class="overlay"><div class="dialog" role="dialog" aria-modal="true" aria-label="In plain words"><div class="cap" style="letter-spacing:.14em">IN PLAIN WORDS</div><div class="serif" style="font-size:36px;line-height:1.1">' + h[0] + '</div><div style="font-size:17px;color:#4A4332;line-height:1.5">' + h[1] + '</div><div class="dark" style="padding:14px 18px"><div class="cap">YOUR HOTEL TODAY</div><div class="serif" style="font-size:28px;line-height:1.25;margin-top:4px">' + h[2] + '</div></div><button data-a="closeModal" style="height:56px;border-radius:28px;border:1px solid #1F1B12;background:transparent;font-size:17px;font-weight:600;margin-top:4px">Got it</button></div></div>';
   }
-  if (m.type === 'reset') return '<div class="overlay"><div class="dialog" role="alertdialog" aria-modal="true" aria-label="Reset the whole game" style="border-color:#B3A685"><div class="serif" style="font-size:36px;line-height:1.1">Reset the whole game?</div><div style="font-size:16px;color:#4A4332;line-height:1.5">This starts a brand-new hotel. Everything goes back to a blank hotel with no guests:</div><div class="col" style="gap:8px;font-size:16px"><div>• Every guest and stay (all 30 rooms empty and ready)</div><div>• Revenue, costs and profit</div><div>• Messages, room service orders and loyalty points</div><div>• Your staff team (back to nobody hired)</div></div><div style="font-size:15px;color:#B5452C;font-weight:600">You cannot undo this.</div><div class="row" style="gap:12px;margin-top:6px"><button data-a="closeModal" style="flex:1;height:56px;border-radius:28px;border:1px solid #1F1B12;background:transparent;font-size:17px;font-weight:600">Keep my hotel</button><button data-a="doReset" style="flex:1;height:56px;border-radius:28px;border:0;background:#B5452C;color:#FFFFFF;font-size:17px;font-weight:600">Yes, reset everything</button></div></div></div>';
+  if (m.type === 'reset') return '<div class="overlay"><div class="dialog" role="alertdialog" aria-modal="true" aria-label="Reset the whole game" style="border-color:#B3A685"><div class="serif" style="font-size:36px;line-height:1.1">Reset the whole game?</div><div style="font-size:16px;color:#4A4332;line-height:1.5">This starts a brand-new hotel. Everything goes back to a blank hotel with no guests:</div><div class="col" style="gap:8px;font-size:16px"><div>• Every guest and stay (all 32 rooms empty and ready)</div><div>• Revenue, costs and profit</div><div>• Messages, room service orders and loyalty points</div><div>• Your staff team (back to nobody hired)</div></div><div style="font-size:15px;color:#B5452C;font-weight:600">You cannot undo this.</div><div class="row" style="gap:12px;margin-top:6px"><button data-a="closeModal" style="flex:1;height:56px;border-radius:28px;border:1px solid #1F1B12;background:transparent;font-size:17px;font-weight:600">Keep my hotel</button><button data-a="doReset" style="flex:1;height:56px;border-radius:28px;border:0;background:#B5452C;color:#FFFFFF;font-size:17px;font-weight:600">Yes, reset everything</button></div></div></div>';
   return '';
 }
 
