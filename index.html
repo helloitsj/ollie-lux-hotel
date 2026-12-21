@@ -232,7 +232,7 @@ function header() {
     '<div><div class="serif" style="font-size:23px;letter-spacing:.18em;line-height:1">GRAND MERIDIAN</div><div style="font-size:14px;letter-spacing:.14em;color:#5E5642;margin-top:6px">GENERAL MANAGER · OLLIE</div></div>' +
     '<div class="row" style="gap:2px">' + tab('front', 'Front desk') + tab('dining', 'Room service') + tab('phone', 'Messages') + tab('revenue', 'Revenue') + '</div>' +
     '<div class="row center" style="gap:12px">' + hstat('<span id="clk">' + clockTxt(nowMin()) + '</span>', 'Hotel time') +
-    '<button data-a="mute" style="height:44px;padding:0 12px;border-radius:22px;border:1px solid #B3A685;background:transparent;color:#4A4332;font-size:14px;font-weight:600">' + (S.mute ? 'Sound off' : 'Sound on') + '</button></div></div>';
+    '<button data-a="mute" aria-label="' + (S.mute ? 'Sound off' : 'Sound on') + '" style="width:44px;height:44px;padding:0;border-radius:22px;border:1px solid #B3A685;background:transparent;color:#4A4332;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>' + (S.mute ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>') + '</svg></button></div></div>';
 }
 function hstat(v, l) { return '<div style="text-align:right"><div class="serif" style="font-size:26px;line-height:1">' + v + '</div><div style="font-size:14px;color:#5E5642;margin-top:3px">' + l + '</div></div>'; }
 function roomCard(no, a, b) {
