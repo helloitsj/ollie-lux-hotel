@@ -259,7 +259,7 @@ function viewFront() {
       '<div class="row" style="gap:6px;margin-top:2px">' + btn('Room service', 'toDining') + btn('Message', 'toPhone') + btn('Check out', 'toOut', true) + '</div></div>';
   }).join('');
   var side = '<div class="side" style="gap:12px"><button class="gold hint" data-a="newGuest" style="height:60px;border-radius:30px">+ New guest</button>' +
-    '<div class="row between" style="align-items:baseline;margin-top:4px"><div class="serif" style="font-size:26px">In the hotel</div><div style="font-size:14px;color:#5E5642">' + Math.min(3, stays.length) + ' recent of ' + stays.length + ' stays</div></div>' + (cards || '<div style="color:#5E5642;font-size:15px;line-height:1.5">No guests yet. Tap + New guest to check one in.</div>') + '</div>';
+    '<div class="row between" style="align-items:baseline;margin-top:4px"><div class="serif" style="font-size:26px">In the hotel</div><div style="font-size:14px;color:#5E5642">' + Math.min(3, stays.length) + ' recent of ' + stays.length + ' stays</div></div>' + (cards || '<div style="color:#5E5642;font-size:15px;line-height:1.5">No guests yet. Tap + New guest to start</div>') + '</div>';
   var QS = {
     c: { bg: '#FFFDF8', bd: '1.5px solid #D8CDAE', fg: '#6F6650', gl: '' },
     o: { bg: '#DCE6F7', bd: '2px solid #4A6FA5', fg: '#1F3A66', gl: '' },
