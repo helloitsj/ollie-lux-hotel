@@ -135,7 +135,7 @@ function rnd(n) { var a = new Uint32Array(1); (window.crypto || window.msCrypto)
 /* ================= state ================= */
 var S, UI;
 function seed() {
-  var s = { schema: SCHEMA, rooms: {}, stays: {}, nextId: 1, nextCi: 1, msgs: {}, codes: [], staff: Object.assign({}, DEF_STAFF),
+  var s = { schema: SCHEMA, rooms: {}, stays: {}, past: [], nextId: 1, nextCi: 1, msgs: {}, codes: [], staff: Object.assign({}, DEF_STAFF),
     today: { rooms: 0, dining: 0, taxi: 0, trips: 0, sold: 0 }, tips: 0, mute: false, selRoom: '' };
   TYPES.forEach(function (t, ti) { t.init.split('').forEach(function (_, i) { s.rooms[roomNo(ti, i)] = { s: 'c', stay: null }; }); });
   return s;
@@ -163,7 +163,7 @@ function load() {
   }
 }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-function freshUI() { return { screen: 'front', ci: null, pay: null, kc: 0, out: null, cart: {}, sent: false, call: null, draft: '', modal: null, rsDone: 0 }; }
+function freshUI() { return { screen: 'front', ci: null, pay: null, kc: 0, out: null, cart: {}, sent: false, call: null, draft: '', modal: null, rsDone: 0, cal: { f: 'all', off: 0, sel: '' } }; }
 
 /* ================= money ================= */
 function hotelBill(ti, nights, tier) {
@@ -199,6 +199,8 @@ function selRoom() { var u = inUse(); if (u.indexOf(S.selRoom) < 0) S.selRoom = 
 function threads() {
   return Object.keys(S.msgs).filter(function (r) { return S.msgs[r].length && stayAt(r); }).sort(function (a, b) { var A = S.msgs[a], B = S.msgs[b]; return B[B.length - 1].m - A[A.length - 1].m; });
 }
+function dayNum() { var d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+function stDay(st) { return st.day != null ? st.day : dayNum(); }
 function nowMin() { var d = new Date(); return d.getHours() * 60 + d.getMinutes(); }
 
 /* ================= sound ================= */
@@ -224,13 +226,13 @@ function snd(kind) {
 }
 
 /* ================= views ================= */
-function tabsFor(s) { return s === 'dining' ? 'dining' : s === 'phone' ? 'phone' : s === 'revenue' ? 'revenue' : 'front'; }
+function tabsFor(s) { return s === 'cal' ? 'cal' : s === 'dining' ? 'dining' : s === 'phone' ? 'phone' : s === 'revenue' ? 'revenue' : 'front'; }
 function header() {
   var cur = tabsFor(UI.screen);
   function tab(id, label) { return '<button class="tab' + (cur === id ? ' on' : '') + '" data-a="tab" data-v="' + id + '">' + label + '</button>'; }
   return '<div class="row center between" style="gap:12px;height:76px;padding:0 24px;white-space:nowrap;border-bottom:1px solid #E2D8BC;flex:none">' +
     '<div><div class="serif" style="font-size:23px;letter-spacing:.18em;line-height:1">GRAND MERIDIAN</div><div style="font-size:14px;letter-spacing:.14em;color:#5E5642;margin-top:6px">GENERAL MANAGER · OLLIE</div></div>' +
-    '<div class="row" style="gap:2px">' + tab('front', 'Front desk') + tab('dining', 'Room service') + tab('phone', 'Messages') + tab('revenue', 'Revenue') + '</div>' +
+    '<div class="row" style="gap:2px">' + tab('front', 'Front desk') + tab('cal', 'Calendar') + tab('dining', 'Room service') + tab('phone', 'Messages') + tab('revenue', 'Revenue') + '</div>' +
     '<div class="row center" style="gap:12px">' + hstat('<span id="clk">' + clockTxt(nowMin()) + '</span>', 'Hotel time') +
     '<button data-a="mute" aria-label="' + (S.mute ? 'Sound off' : 'Sound on') + '" style="width:44px;height:44px;padding:0;border-radius:22px;border:1px solid #B3A685;background:transparent;color:#4A4332;display:flex;align-items:center;justify-content:center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/>' + (S.mute ? '<path d="M16 9.5l5 5M21 9.5l-5 5"/>' : '<path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>') + '</svg></button></div></div>';
 }
@@ -273,6 +275,70 @@ function viewFront() {
   var right = '<div class="col" style="flex:1;min-width:0;gap:14px"><div class="panel col" style="padding:14px 20px;gap:8px"><div class="row between center" style="gap:12px;flex-wrap:wrap"><div class="serif" style="font-size:26px">The tower</div><div class="row center" style="gap:10px;font-size:14px;color:#4A4332">' + legend + '</div></div>' + tower + '</div>' +
     '</div>';
   return body(side + right);
+}
+
+
+/* ---- calendar ---- */
+var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dayDate(n) { return new Date(n * 86400000); }
+function dayShort(n) { var d = dayDate(n); return DOW[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MON[d.getUTCMonth()]; }
+function viewCal() {
+  var C = UI.cal, today = dayNum(), start = today - 2 + C.off, N = 14;
+  var d0 = dayDate(start), d1 = dayDate(start + N - 1);
+  var title = d0.getUTCDate() + (d0.getUTCMonth() !== d1.getUTCMonth() ? ' ' + MON[d0.getUTCMonth()] : '') + '–' + d1.getUTCDate() + ' ' + MON[d1.getUTCMonth()] + ' ' + d1.getUTCFullYear();
+  function pill(label, on, a, v) { return '<button class="pill' + (on ? ' on' : '') + '" data-a="' + a + '" data-v="' + v + '" style="height:44px;padding:0 9px;font-size:14px;white-space:nowrap">' + label + '</button>'; }
+  var names = ['Fulton', 'Lorenzo Residence', 'Lorenzo Penthouses', 'Park Monroe', 'Apex', 'Penthouse'];
+  var filt = pill('All', C.f === 'all', 'calF', 'all') + names.map(function (n, i) { return pill(n, C.f === i, 'calF', i); }).join('');
+  var head = '';
+  for (var i = 0; i < N; i++) {
+    var dd = dayDate(start + i), isT = start + i === today;
+    head += '<div style="flex:1;min-width:0;text-align:center;padding:5px 0;border-left:1px solid #E2D8BC;' + (isT ? 'background:#CFAE6B' : '') + '"><div style="font-size:14px;font-weight:600;color:' + (isT ? '#1F1B12' : '#5E5642') + '">' + DOW[dd.getUTCDay()] + '</div><div style="font-size:17px;font-weight:700">' + dd.getUTCDate() + '</div></div>';
+  }
+  var cells = '';
+  for (var j = 0; j < N; j++) cells += '<div style="flex:1;min-width:0;height:44px;box-sizing:border-box;border-left:' + (start + j === today ? '2px solid #CFAE6B' : '1px solid #E2D8BC') + ';background:' + (start + j === today ? '#F7EFD6' : start + j < today ? '#EDE5D0' : 'transparent') + '"></div>';
+  function bar(a, b, label, kind, room, sel) {
+    var l = Math.max(a, start), r = Math.min(b, start + N);
+    var out = '';
+    if (b >= start && b < start + N) out = '<div style="position:absolute;left:' + ((b - start) / N * 100) + '%;width:' + (100 / N) + '%;top:0;height:44px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;color:#6F6650">out</div>';
+    if (r <= l) return out;
+    var cur = kind === 'in', bg = cur ? '#DCE6F7' : '#E3E0D6', bd = cur ? '#4A6FA5' : '#C4BFAE', fg = cur ? '#1F3A66' : '#6F6650';
+    return '<button data-a="calSel" data-v="' + room + '" style="position:absolute;left:calc(' + ((l - start) / N * 100) + '% + 3px);width:calc(' + ((r - l) / N * 100) + '% - 6px);top:5px;height:34px;box-sizing:border-box;border-radius:8px;background:' + bg + ';border:2px solid ' + bd + ';color:' + fg + ';font-size:14px;font-weight:600;text-align:left;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' + (sel ? 'box-shadow:0 0 0 2px #1F1B12' : '') + '">' + esc(label) + '</button>' + out;
+  }
+  var rows = '';
+  TYPES.forEach(function (t, ti) {
+    if (C.f !== 'all' && C.f !== ti) return;
+    rows += '<div class="row" style="align-items:baseline;gap:10px;height:34px;padding:0 12px;background:#ECE5D3;border-top:1px solid #E2D8BC"><span class="serif" style="font-size:18px">' + t.n + '</span><span style="font-size:14px;color:#4A4332">' + fmt0(t.rate) + '/night</span></div>';
+    t.init.split('').forEach(function (_, i) {
+      var no = roomNo(ti, i), rm = S.rooms[no], st = stayAt(no), g = '';
+      if (rm.s === 'd') g = '<button data-a="chip" data-v="' + no + '" aria-label="Clean room ' + no + '" style="width:30px;height:30px;border-radius:6px;background:#F0A58E;border:2px solid #D9785C;color:#1A0F0B;font-size:16px;font-weight:700;padding:0">!</button>';
+      else if (rm.s === 'g') g = '<span style="color:#2E8B5C;font-size:18px;font-weight:700">↻</span>';
+      else if (rm.s === 'o') g = '<span style="color:#4A6FA5;font-size:16px">●</span>';
+      var b = '';
+      (S.past || []).forEach(function (p) { if (p.room === no) b += bar(p.day, Math.max(p.out, p.day + 1), p.name, 'out', no + '', false); });
+      if (st) { var a = stDay(st), e = Math.max(a + st.nights, today + 1); b += bar(a, e, st.name, 'in', no, C.sel === no); }
+      rows += '<div class="row" style="height:44px;border-top:1px solid #E2D8BC"><div class="row center between" style="width:88px;box-sizing:border-box;flex:none;padding:0 10px 0 12px;font-size:16px;font-weight:700;background:#FFFDF8;position:sticky;left:0;z-index:2"><span>' + no + '</span>' + g + '</div><div style="position:relative;flex:1;min-width:0;display:flex">' + cells + b + '</div></div>';
+    });
+  });
+  var sel = C.sel && stayAt(C.sel), side;
+  if (sel) {
+    var a0 = stDay(sel), end = a0 + sel.nights, bl = bill(sel);
+    function ln(l, v) { return '<div class="row between" style="font-size:15px"><span style="color:#5E5642">' + l + '</span><b>' + v + '</b></div>'; }
+    var sleeps = sel.nights <= 3 ? Array.apply(null, Array(sel.nights)).map(function (_, i) { return DOW[dayDate(a0 + i).getUTCDay()]; }).join(', ') : DOW[dayDate(a0).getUTCDay()] + ' to ' + DOW[dayDate(end - 1).getUTCDay()];
+    side = '<div class="panel col" style="border:2px solid #1F1B12;padding:14px 16px;gap:6px"><div class="serif" style="font-size:24px">' + esc(sel.name) + '</div><div style="font-size:14px;color:#4A4332">Room ' + sel.room + ' · Party of ' + sel.party + ' · ' + TYPES[sel.ti].n + '</div><div style="height:1px;background:#E2D8BC;margin:4px 0"></div>' +
+      ln('Checked in', dayShort(a0)) + ln('Sleeps', sleeps) + ln('Leaves', dayShort(end)) + ln('Nights', sel.nights) + ln('Bill so far', fmt(bl.folio)) +
+      '<button data-a="toOut" data-v="' + sel.room + '" style="margin-top:6px;height:44px;border-radius:22px;border:1px solid #1F1B12;background:transparent;font-size:14px;font-weight:600">Check out</button></div>';
+  } else side = '<div style="font-size:15px;color:#4A4332;line-height:1.5;padding:4px 2px">Tap a stay to see it here.</div>';
+  function sw(bg, bd, t) { return '<span class="row center" style="gap:8px;font-size:14px;color:#4A4332"><span style="width:26px;height:16px;border-radius:5px;background:' + bg + ';border:2px solid ' + bd + ';box-sizing:border-box"></span>' + t + '</span>'; }
+  var key = '<div class="row center" style="gap:18px;padding:10px 16px;border-top:1px solid #E2D8BC;flex:none;flex-wrap:wrap">' + sw('#DCE6F7', '#4A6FA5', 'Guest staying') + sw('#E3E0D6', '#C4BFAE', 'Checked out') +
+    '<span class="row center" style="gap:8px;font-size:14px;color:#4A4332"><span style="width:14px;height:20px;background:#F7EFD6;border-left:2px solid #CFAE6B;box-sizing:border-box"></span>Today</span>' +
+    '<span class="row center" style="gap:8px;font-size:14px;color:#4A4332"><span style="color:#4A6FA5">●</span>Guest in room</span><span class="row center" style="gap:8px;font-size:14px;color:#4A4332"><span style="color:#B5452C;font-weight:700">!</span>Needs cleaning (tap it)</span></div>';
+  var left = '<div class="side" style="gap:12px"><div class="serif" style="font-size:26px">Stay details</div>' + side + '</div>';
+  var right = '<div class="panel col" style="flex:1;min-width:0;padding:0;overflow:hidden"><div class="row center" style="gap:8px;padding:12px 16px;border-bottom:1px solid #E2D8BC;flex:none">' +
+    '<button data-a="calNav" data-v="-7" aria-label="Earlier" style="width:44px;height:44px;border-radius:22px;border:1px solid #B3A685;background:transparent;font-size:20px">‹</button><button data-a="calNav" data-v="7" aria-label="Later" style="width:44px;height:44px;border-radius:22px;border:1px solid #B3A685;background:transparent;font-size:20px">›</button>' +
+    '<button class="pill" data-a="calToday" style="height:44px;padding:0 16px;font-size:14px">Today</button><div class="serif" style="font-size:26px;margin-left:12px">' + title + '</div></div>' +
+    '<div class="row" style="gap:4px;padding:10px 16px;border-bottom:1px solid #E2D8BC;flex:none;flex-wrap:wrap">' + filt + '</div>' +
+    '<div style="flex:1;overflow:auto;min-height:0"><div class="row" style="position:sticky;top:0;z-index:3;background:#FFFDF8;border-bottom:1px solid #CFC4A6"><div style="width:88px;box-sizing:border-box;flex:none;display:flex;align-items:flex-end;padding:0 12px 6px;font-size:14px;font-weight:600;color:#5E5642">ROOM</div><div class="row" style="flex:1;min-width:0">' + head + '</div></div>' + rows + '</div>' + key + '</div>';
+  return body(left + right);
 }
 
 /* ---- check-in ---- */
@@ -539,7 +605,7 @@ function modalHTML() {
 }
 
 /* ================= render ================= */
-var VIEWS = { front: viewFront, checkin: viewCheckIn, methodIn: function () { return viewPay('in'); }, keys: viewKeys, pay: viewOut, method: function () { return viewPay('out'); }, dining: viewDining, phone: viewPhone, revenue: viewRevenue };
+var VIEWS = { cal: viewCal, front: viewFront, checkin: viewCheckIn, methodIn: function () { return viewPay('in'); }, keys: viewKeys, pay: viewOut, method: function () { return viewPay('out'); }, dining: viewDining, phone: viewPhone, revenue: viewRevenue };
 function render() {
   var st = $('stage'), ae = document.activeElement, fid = ae && ae.id && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA') ? ae.id : null, caret = fid ? ae.selectionStart : 0;
   var chatTop = null;
@@ -572,6 +638,10 @@ function copyText(txt, done) {
 }
 var ACT = {
   go: function (v) { go(v); },
+  calF: function (v) { UI.cal.f = v === 'all' ? 'all' : +v; render(); },
+  calSel: function (v) { UI.cal.sel = v; snd('tap'); render(); },
+  calNav: function (v) { UI.cal.off += +v; render(); },
+  calToday: function () { UI.cal.off = 0; render(); },
   tab: function (v) { UI.modal = null; go(v); },
   mute: function () { S.mute = !S.mute; save(); render(); },
   chip: function (v) {
@@ -658,7 +728,7 @@ function confirmIn() {
   var h = hotelBill(f.ti, f.nights, f.tier), id = S.nextId++;
   var code = newCode(S);
   var reqs = Object.keys(f.reqs).filter(function (k) { return f.reqs[k]; });
-  S.stays[id] = { id: id, name: f.name, party: f.party, room: f.room, ti: f.ti, tier: f.tier, nights: f.nights, lines: [], code: code, ci: S.nextCi++, reqs: reqs };
+  S.stays[id] = { id: id, name: f.name, party: f.party, room: f.room, ti: f.ti, tier: f.tier, nights: f.nights, lines: [], code: code, ci: S.nextCi++, reqs: reqs, day: dayNum() };
   S.rooms[f.room].s = 'o'; S.rooms[f.room].stay = id;
   S.today.rooms += h.after; S.today.sold++;
   S.msgs[f.room] = [];
@@ -669,6 +739,7 @@ function confirmOut() {
   var st = outStay(), b = bill(st), tip = tipAmt(st, O.tip);
   O.closed = JSON.parse(JSON.stringify(st));
   S.tips += tip;
+  (S.past = S.past || []).push({ name: st.name, room: st.room, day: stDay(st), out: dayNum(), nights: st.nights }); if (S.past.length > 60) S.past.shift();
   delete S.stays[st.id]; var r = S.rooms[st.room]; r.s = 'd'; r.stay = null;
   delete S.msgs[st.room];
   P.paid = true; snd('cash'); save(); render();
