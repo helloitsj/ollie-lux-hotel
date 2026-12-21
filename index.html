@@ -267,9 +267,15 @@ function viewFront() {
     g: { bg: 'transparent', bd: '2px dashed #2E8B5C', fg: '#1F6B45', gl: '↻' }
   };
   var F = UI.spot;
-  var tiles = [['c', 'Ready to sell'], ['o', 'Guests staying'], ['d', 'Need cleaning'], ['g', 'Being cleaned']].map(function (x) {
+  var TIC = {
+    c: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.7 2.7L16 9.5"/>',
+    o: '<path d="M3 18V6M3 15h18M21 15v3M21 15v-3a3 3 0 0 0-3-3h-8v6"/><circle cx="6.5" cy="11" r="1.6"/>',
+    d: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 16v4M17 18h4"/>',
+    g: '<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/>'
+  };
+  var tiles = [['c', 'Room Available'], ['o', 'Room Booked'], ['d', 'Need Cleaning'], ['g', 'Being Cleaned']].map(function (x) {
     var q = QS[x[0]], on = F === x[0];
-    return '<button data-a="spot" data-v="' + x[0] + '" style="flex:1;min-width:0;border-radius:14px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:12px;background:' + (on ? '#E2D8BC' : '#FFFDF8') + ';border:' + (on ? '2px solid #1F1B12' : '1px solid #E2D8BC') + '"><span style="width:14px;height:42px;border-radius:5px;flex:none;background:' + q.bg + ';border:' + q.bd + '"></span><span><span class="serif" style="display:block;font-size:36px;line-height:1">' + c[x[0]] + '</span><span style="display:block;font-size:14px;color:#4A4332;margin-top:2px">' + x[1] + '</span></span></button>';
+    return '<button data-a="spot" data-v="' + x[0] + '" style="flex:1;min-width:0;border-radius:14px;padding:10px 14px;text-align:left;display:flex;align-items:center;gap:12px;background:' + (on ? '#E2D8BC' : '#FFFDF8') + ';border:' + (on ? '2px solid #1F1B12' : '1px solid #E2D8BC') + '"><span style="width:14px;height:42px;border-radius:5px;flex:none;background:' + q.bg + ';border:' + q.bd + '"></span><span style="flex:1;min-width:0"><span class="row between center"><span class="serif" style="font-size:36px;line-height:1">' + c[x[0]] + '</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#8A8574" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + TIC[x[0]] + '</svg></span><span style="display:block;font-size:14px;color:#4A4332;margin-top:2px">' + x[1] + '</span></span></button>';
   }).join('');
   var tower = TYPES.map(function (t, ti) { return ti; }).reverse().map(function (ti) {
     var t = TYPES[ti], keys = t.init.split('').map(function (_, i) { return roomNo(ti, i); }), rowsH = '';
