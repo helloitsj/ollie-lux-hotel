@@ -80,7 +80,7 @@ var STATUS = {
   c: { w: 'Ready', gl: '✓', bg: 'transparent', fg: '#1F6B45', bd: '2px solid #2E8B5C' },
   d: { w: 'Dirty', gl: '!', bg: '#F0A58E', fg: '#1A0F0B', bd: '2px solid #D9785C' },
   g: { w: 'Cleaning', gl: '↻', bg: 'transparent', fg: '#1F6B45', bd: '2px dashed #2E8B5C' },
-  o: { w: 'In use', gl: '●', bg: '#DCE6F7', fg: '#1F3A66', bd: '2px solid #4A6FA5' }
+  o: { w: 'In use', gl: '●', bg: '#E3E0D6', fg: '#8A8574', bd: '2px solid #C4BFAE' }
 };
 var MENU = [
   ['Meals', [['bf', 'Breakfast platter', 3800], ['lu', 'Lunch platter', 4600], ['di', 'Dinner platter', 7200], ['de', 'Dessert plate', 2200]]],
@@ -250,7 +250,7 @@ function viewFront() {
   var cards = stays.slice(0, 3).map(function (st) {
     var b = bill(st);
     var badge = st.tier > 0 ? '<span style="font-size:14px;letter-spacing:.08em;border:1px solid #B3A685;border-radius:12px;padding:3px 9px">' + TIERS[st.tier][0].toUpperCase() + '</span>' : '';
-    function btn(l, a, strong) { return '<button data-a="' + a + '" data-v="' + st.room + '" style="flex:1;height:44px;border-radius:22px;border:1px solid ' + (strong ? '#1F1B12' : '#B3A685') + ';background:transparent;font-size:14px;font-weight:600">' + l + '</button>'; }
+    function btn(l, a, strong) { return '<button data-a="' + a + '" data-v="' + st.room + '" style="flex:1 1 auto;white-space:nowrap;padding:0 6px;height:44px;border-radius:22px;border:1px solid ' + (strong ? '#1F1B12' : '#B3A685') + ';background:transparent;font-size:14px;font-weight:600">' + l + '</button>'; }
     return '<div class="dark col" style="padding:14px 16px;gap:6px"><div class="row between center"><div class="serif" style="font-size:23px">' + esc(title(st)) + '</div><div>' + badge + '</div></div>' +
       '<div style="font-size:14px;color:#4A4332">Room ' + st.room + ' · Party of ' + st.party + ' · ' + TYPES[st.ti].n + '</div>' + (st.reqs && st.reqs.length ? '<div style="font-size:14px;color:#5E5642">Requests: ' + esc(st.reqs.join(', ')) + '</div>' : '') +
       '<div style="font-size:14px;color:#5E5642">Bill so far <span style="color:#1F1B12;font-weight:600;font-size:15px">' + fmt(b.folio) + '</span></div>' +
@@ -265,7 +265,7 @@ function viewFront() {
   var tower = TYPES.map(function (t, ti) {
     var chips = t.init.split('').map(function (_, i) {
       var no = roomNo(ti, i), st = STATUS[S.rooms[no].s];
-      return '<button data-a="chip" data-v="' + no + '" style="width:58px;height:50px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:0;white-space:nowrap;background:' + st.bg + ';color:' + st.fg + ';border:' + st.bd + '"><span style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">' + no + '</span><span style="font-size:13px;font-weight:600">' + st.gl + ' ' + st.w + '</span></button>';
+      return '<button data-a="chip" data-v="' + no + '" style="width:58px;height:50px;border-radius:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2;padding:0;white-space:nowrap;background:' + st.bg + ';color:' + st.fg + ';border:' + st.bd + '"><span style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">' + no + '</span><span style="font-size:15px;font-weight:700;line-height:1">' + st.gl + '</span></button>';
     }).join('');
     return '<div class="row" style="gap:14px;align-items:flex-start;border-top:1px solid #E2D8BC;padding-top:8px"><div style="width:150px;flex:none"><div class="serif" style="font-size:18px;line-height:1.15">' + t.n + '</div><div style="font-size:14px;color:#5E5642;margin-top:2px">Floor ' + t.fl + ' · ' + t.init.length + (t.init.length === 1 ? ' room' : ' rooms') + '</div></div><div class="row" style="flex-wrap:wrap;gap:6px;flex:1;min-width:0">' + chips + '</div></div>';
   }).join('');
@@ -292,15 +292,15 @@ function viewCheckIn() {
     '<div class="cap" style="margin-top:6px">SPECIAL REQUESTS</div><div class="row" style="flex-wrap:wrap;gap:8px">' + reqs + '</div>' +
     '<div class="col" style="margin-top:auto;gap:8px"><div style="font-size:14px;color:#4A4332;line-height:1.5">' + f.nights + (f.nights === 1 ? ' night × ' : ' nights × ') + fmt0(t.rate) + ' = ' + fmt0(t.rate * f.nights) + ' before discount<br>Party of ' + f.party + ' · ' + TIERS[f.tier][0] + (TIERS[f.tier][1] ? ' · ' + TIERS[f.tier][1] + '% off rooms' : ' · full rate') + '</div>' +
     (valid ? '<button class="gold hint" data-a="ciNext" style="height:52px;border-radius:26px;font-size:16px">Continue to payment</button>' : '<div class="off" style="height:52px;border-radius:26px;font-size:15px">' + (f.name.trim() === '' ? 'Type a guest name to continue' : 'Pick a ready room to continue') + '</div>') + '</div></div>';
-  function mk(str) { return str.split('').map(function (c) { return '<button class="key" data-a="key" data-v="' + c + '" style="width:62px">' + c + '</button>'; }).join(''); }
-  var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map(function (r) { return '<div class="row" style="gap:8px;justify-content:center">' + mk(r) + '</div>'; }).join('') +
-    '<div class="row" style="gap:8px;justify-content:center"><button class="key" data-a="key" data-v="-" style="width:62px">-</button><button class="key" data-a="key" data-v="\'" style="width:62px">\'</button><button class="key" data-a="key" data-v=" " style="width:250px">Space</button><button class="key" data-a="del" style="width:120px">Delete</button><button class="key" data-a="clear" style="width:100px">Clear</button></div>';
+  function mk(str) { return str.split('').map(function (c) { return '<button class="key" data-a="key" data-v="' + c + '" style="width:54px">' + c + '</button>'; }).join(''); }
+  var rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'].map(function (r) { return '<div class="row" style="gap:8px;justify-content:center">' + mk(r) + (r === 'QWERTYUIOP' ? '<button class="key" data-a="del" style="width:96px;font-size:16px">Delete</button>' : '') + '</div>'; }).join('') +
+    '<div class="row" style="gap:8px;justify-content:center"><button class="key" data-a="key" data-v="-" style="width:62px">-</button><button class="key" data-a="key" data-v="\'" style="width:62px">\'</button><button class="key" data-a="key" data-v=" " style="width:250px">Space</button></div>';
   var types = TYPES.map(function (ty, i) {
     var n = readyRooms(i).length, on = i === f.ti;
     return '<button data-a="ciType" data-v="' + i + '" style="text-align:left;height:80px;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;background:' + (on ? '#E2D8BC' : '#FFFDF8') + ';border:' + (on ? '2px solid #1F1B12' : '1px solid #E2D8BC') + ';opacity:' + (n ? 1 : .55) + '"><div class="serif" style="font-size:19px;line-height:1.1">' + ty.n + '</div><div class="row between" style="width:100%;font-size:14px;color:#4A4332"><span>Floor ' + ty.fl + ' · ' + (n ? n + ' ready' : 'none ready') + '</span><span style="font-weight:600;color:#1F1B12">' + fmt0(ty.rate) + '</span></div></button>';
   }).join('');
   var avail = ready.length ? ready.map(function (n) { var on = n === f.room; return '<button data-a="ciRoom" data-v="' + n + '" style="width:84px;height:56px;border-radius:10px;font-size:18px;font-weight:600;color:' + (on ? '#1F1B12' : '#1F6B45') + ';background:' + (on ? '#E2D8BC' : 'transparent') + ';border:' + (on ? '2px solid #1F1B12' : '2px solid #2E8B5C') + '">' + n + '</button>'; }).join('') : '';
-  var right = '<div class="col" style="flex:1;min-width:0;gap:12px"><div class="panel" style="border-color:#1F1B12;padding:8px 18px"><div class="cap">GUEST NAME</div><div class="row between center" style="gap:12px"><div class="serif row center" style="font-size:36px;line-height:1.2;min-height:44px">' + esc(f.name) + '<span style="width:2px;height:32px;background:#1F1B12;margin-left:3px"></span>' + (f.name ? '' : '<span style="font-size:26px;color:#6F6650;margin-left:10px">Type a guest name</span>') + '</div><button data-a="rname" style="flex:none;height:44px;padding:0 18px;border-radius:22px;border:1px solid #6F6650;background:transparent;font-size:14px;font-weight:600">Random name</button></div></div>' +
+  var right = '<div class="col" style="flex:1;min-width:0;gap:12px"><div class="panel" style="border-color:#1F1B12;padding:8px 18px"><div class="cap">GUEST NAME</div><div class="row between center" style="gap:12px"><div class="serif row center" style="font-size:36px;line-height:1.2;min-height:44px">' + esc(f.name) + '<span style="width:2px;height:32px;background:#1F1B12;margin-left:3px"></span>' + (f.name ? '' : '<span style="font-size:26px;color:#6F6650;margin-left:10px">Type a guest name</span>') + '</div><button data-a="clear" style="flex:none;height:44px;padding:0 24px;border-radius:22px;border:1px solid #6F6650;background:transparent;font-size:14px;font-weight:600">Clear</button></div></div>' +
     '<div class="col center" style="gap:6px">' + rows + '</div>' +
     '<div class="serif" style="font-size:28px;margin-top:4px">Choose a room type</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">' + types + '</div>' +
     '<div class="serif" style="font-size:28px;margin-top:2px">Select a room</div><div class="row center" style="gap:10px">' + avail + '</div></div>';
